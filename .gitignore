@@ -1,0 +1,12 @@
+# Compiled classes
+out/
+
+# Runtime data (created on first run from seed/)
+data/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml

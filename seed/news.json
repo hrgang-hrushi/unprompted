@@ -1,0 +1,410 @@
+[
+  {
+    "id": "seed-news-1",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Claude models get a 1M-token context window for every API tier",
+    "url": "https://www.anthropic.com/news",
+    "source": "Hacker News",
+    "summary": "Anthropic expands long-context support and publishes guidance on when long prompts help and when retrieval is still the better choice.",
+    "author": "simonw",
+    "publishedAt": "2026-11-25T16:20:00Z",
+    "tags": [],
+    "score": 612,
+    "meta": {
+      "comments": 288,
+      "domain": "anthropic.com"
+    }
+  },
+  {
+    "id": "seed-news-2",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "OpenAI publishes a new system card and evaluation suite for its latest GPT model",
+    "url": "https://openai.com/news/",
+    "source": "Hacker News",
+    "summary": "The release notes include red-team findings, benchmark tables and known limitations — worth reading before trusting generated code.",
+    "author": "minimaxir",
+    "publishedAt": "2026-11-25T09:05:00Z",
+    "tags": [],
+    "score": 540,
+    "meta": {
+      "comments": 401,
+      "domain": "openai.com"
+    }
+  },
+  {
+    "id": "seed-news-3",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Gemini update adds native code execution and better tool calling",
+    "url": "https://blog.google/technology/ai/",
+    "source": "Hacker News",
+    "summary": "Google's latest Gemini release focuses on agentic workflows and grounded answers with citations.",
+    "author": "jsheard",
+    "publishedAt": "2026-11-24T18:40:00Z",
+    "tags": [],
+    "score": 388,
+    "meta": {
+      "comments": 190,
+      "domain": "blog.google"
+    }
+  },
+  {
+    "id": "seed-news-4",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Llama release brings smaller open-weight models that run on a laptop",
+    "url": "https://ai.meta.com/blog/",
+    "source": "Hacker News",
+    "summary": "Meta's newest open model family targets local inference; the model card lists training data and evaluation details.",
+    "author": "jarenmf",
+    "publishedAt": "2026-11-23T14:10:00Z",
+    "tags": [],
+    "score": 455,
+    "meta": {
+      "comments": 236,
+      "domain": "ai.meta.com"
+    }
+  },
+  {
+    "id": "seed-news-5",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Model Context Protocol spec revision standardises auth for remote servers",
+    "url": "https://modelcontextprotocol.io/specification",
+    "source": "Hacker News",
+    "summary": "The new MCP revision tightens how agents authenticate to tools and how servers describe their capabilities.",
+    "author": "tptacek",
+    "publishedAt": "2026-11-26T11:30:00Z",
+    "tags": [],
+    "score": 301,
+    "meta": {
+      "comments": 122,
+      "domain": "modelcontextprotocol.io"
+    }
+  },
+  {
+    "id": "seed-news-6",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Show HN: An open-source agent that writes tests before it writes code",
+    "url": "https://github.com/topics/ai-agents",
+    "source": "Hacker News",
+    "summary": "A small agent framework that forces a red-green-refactor loop so generated code always ships with tests.",
+    "author": "rlgv",
+    "publishedAt": "2026-11-26T08:15:00Z",
+    "tags": [],
+    "score": 274,
+    "meta": {
+      "comments": 98,
+      "domain": "github.com"
+    }
+  },
+  {
+    "id": "seed-news-7",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "GitHub Copilot adds 'explain this diff' reviews for pull requests",
+    "url": "https://github.blog/changelog/",
+    "source": "Hacker News",
+    "summary": "Copilot can now summarise and question a pull request; maintainers discuss whether AI reviews catch real bugs.",
+    "author": "dang",
+    "publishedAt": "2026-11-22T20:00:00Z",
+    "tags": [],
+    "score": 233,
+    "meta": {
+      "comments": 167,
+      "domain": "github.blog"
+    }
+  },
+  {
+    "id": "seed-news-8",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Cursor ships background agents with sandboxed terminals",
+    "url": "https://www.cursor.com/changelog",
+    "source": "Hacker News",
+    "summary": "The IDE now lets agents run long tasks in isolated environments and report back with a diff.",
+    "author": "ksec",
+    "publishedAt": "2026-11-21T17:45:00Z",
+    "tags": [],
+    "score": 198,
+    "meta": {
+      "comments": 143,
+      "domain": "cursor.com"
+    }
+  },
+  {
+    "id": "seed-news-9",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "EU AI Act: first obligations for general-purpose AI providers now apply",
+    "url": "https://artificialintelligenceact.eu/",
+    "source": "Hacker News",
+    "summary": "A plain-language overview of what model providers and app builders must document under the new rules.",
+    "author": "pseudolus",
+    "publishedAt": "2026-11-20T10:00:00Z",
+    "tags": [],
+    "score": 420,
+    "meta": {
+      "comments": 352,
+      "domain": "artificialintelligenceact.eu"
+    }
+  },
+  {
+    "id": "seed-news-10",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "US Copyright Office releases report on AI-generated works",
+    "url": "https://www.copyright.gov/ai/",
+    "source": "Hacker News",
+    "summary": "The report explains when human authorship is required — relevant for anyone shipping AI-written code or art.",
+    "author": "hn_reader",
+    "publishedAt": "2026-11-19T15:25:00Z",
+    "tags": [],
+    "score": 366,
+    "meta": {
+      "comments": 291,
+      "domain": "copyright.gov"
+    }
+  },
+  {
+    "id": "seed-news-11",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "New benchmark shows coding agents still struggle with real-world repos",
+    "url": "https://arxiv.org/list/cs.SE/recent",
+    "source": "Hacker News",
+    "summary": "Researchers test agents on long-lived open-source projects and find most failures come from misreading existing code.",
+    "author": "ingve",
+    "publishedAt": "2026-11-24T07:50:00Z",
+    "tags": [],
+    "score": 512,
+    "meta": {
+      "comments": 230,
+      "domain": "arxiv.org"
+    }
+  },
+  {
+    "id": "seed-news-12",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Paper: LLM-generated code has more security issues when prompts skip context",
+    "url": "https://arxiv.org/list/cs.CR/recent",
+    "source": "Hacker News",
+    "summary": "A study of thousands of generated snippets finds that including docs and constraints in the prompt cuts vulnerabilities sharply.",
+    "author": "lainon",
+    "publishedAt": "2026-11-18T12:00:00Z",
+    "tags": [],
+    "score": 289,
+    "meta": {
+      "comments": 140,
+      "domain": "arxiv.org"
+    }
+  },
+  {
+    "id": "seed-news-13",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Stanford AI Index highlights the gap between benchmarks and reliability",
+    "url": "https://hai.stanford.edu/ai-index",
+    "source": "Hacker News",
+    "summary": "The annual report tracks model capability, cost and safety incidents across the industry.",
+    "author": "Jimmc414",
+    "publishedAt": "2026-11-17T09:30:00Z",
+    "tags": [],
+    "score": 245,
+    "meta": {
+      "comments": 88,
+      "domain": "hai.stanford.edu"
+    }
+  },
+  {
+    "id": "seed-news-14",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Hugging Face launches an open leaderboard for agent tool use",
+    "url": "https://huggingface.co/blog",
+    "source": "Hacker News",
+    "summary": "The leaderboard measures how reliably models call tools, recover from errors and finish multi-step tasks.",
+    "author": "clefourrier",
+    "publishedAt": "2026-11-23T19:10:00Z",
+    "tags": [],
+    "score": 177,
+    "meta": {
+      "comments": 54,
+      "domain": "huggingface.co"
+    }
+  },
+  {
+    "id": "seed-news-15",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Ask HN: How do you verify code your AI assistant wrote?",
+    "url": "https://news.ycombinator.com/ask",
+    "source": "Hacker News",
+    "summary": "Developers share habits: reading the docs for every unfamiliar API, writing tests first, and reviewing diffs line by line.",
+    "author": "throwaway_dev",
+    "publishedAt": "2026-11-26T03:40:00Z",
+    "tags": [],
+    "score": 331,
+    "meta": {
+      "comments": 412,
+      "domain": "news.ycombinator.com"
+    }
+  },
+  {
+    "id": "seed-news-16",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Mistral releases an Apache-licensed coding model",
+    "url": "https://mistral.ai/news/",
+    "source": "Hacker News",
+    "summary": "The model is tuned for code completion and comes with an evaluation report and safety notes.",
+    "author": "thm",
+    "publishedAt": "2026-11-22T11:20:00Z",
+    "tags": [],
+    "score": 262,
+    "meta": {
+      "comments": 119,
+      "domain": "mistral.ai"
+    }
+  },
+  {
+    "id": "seed-news-17",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "DeepSeek publishes training details for its latest reasoning model",
+    "url": "https://github.com/deepseek-ai",
+    "source": "Hacker News",
+    "summary": "A long technical report covering data, reinforcement learning and the failure modes the team found.",
+    "author": "fofoz",
+    "publishedAt": "2026-11-21T06:00:00Z",
+    "tags": [],
+    "score": 395,
+    "meta": {
+      "comments": 210,
+      "domain": "github.com"
+    }
+  },
+  {
+    "id": "seed-news-18",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "I stopped vibe coding for a week and read the docs instead",
+    "url": "https://dev.to/t/ai",
+    "source": "DEV Community",
+    "summary": "A developer describes rebuilding a side project by hand and what they learned about the code their assistant had written.",
+    "author": "Priya Natarajan",
+    "publishedAt": "2026-11-25T13:00:00Z",
+    "tags": [],
+    "score": 184,
+    "meta": {
+      "comments": 47,
+      "domain": "dev.to"
+    }
+  },
+  {
+    "id": "seed-news-19",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Building your first MCP server in TypeScript, step by step",
+    "url": "https://dev.to/t/mcp",
+    "source": "DEV Community",
+    "summary": "A beginner-friendly walkthrough of the protocol with links to the official SDK documentation.",
+    "author": "Leo Martins",
+    "publishedAt": "2026-11-24T10:30:00Z",
+    "tags": [],
+    "score": 156,
+    "meta": {
+      "comments": 31,
+      "domain": "dev.to"
+    }
+  },
+  {
+    "id": "seed-news-20",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Prompting is not a substitute for understanding: a checklist for AI-assisted projects",
+    "url": "https://dev.to/t/programming",
+    "source": "DEV Community",
+    "summary": "Eight questions to ask before you merge AI-generated code, from licensing to error handling.",
+    "author": "Sam Okafor",
+    "publishedAt": "2026-11-23T08:45:00Z",
+    "tags": [],
+    "score": 142,
+    "meta": {
+      "comments": 26,
+      "domain": "dev.to"
+    }
+  },
+  {
+    "id": "seed-news-21",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Why your agent keeps hallucinating library functions (and how to stop it)",
+    "url": "https://dev.to/t/llm",
+    "source": "DEV Community",
+    "summary": "Grounding agents in real documentation and pinning versions removes most invented APIs.",
+    "author": "Hana Kim",
+    "publishedAt": "2026-11-22T16:15:00Z",
+    "tags": [],
+    "score": 121,
+    "meta": {
+      "comments": 19,
+      "domain": "dev.to"
+    }
+  },
+  {
+    "id": "seed-news-22",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "The state of AI safety research at the end of 2026",
+    "url": "https://www.alignmentforum.org/",
+    "source": "Hacker News",
+    "summary": "A long-form summary of interpretability, evaluations and policy work from the past year.",
+    "author": "hn_safety",
+    "publishedAt": "2026-11-16T14:00:00Z",
+    "tags": [],
+    "score": 210,
+    "meta": {
+      "comments": 97,
+      "domain": "alignmentforum.org"
+    }
+  },
+  {
+    "id": "seed-news-23",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Open-source tool flags AI-generated code that copies licensed snippets",
+    "url": "https://github.com/topics/license-compliance",
+    "source": "Hacker News",
+    "summary": "The tool compares generated code against open-source repositories to warn about copyright and license issues.",
+    "author": "zdw",
+    "publishedAt": "2026-11-20T21:30:00Z",
+    "tags": [],
+    "score": 187,
+    "meta": {
+      "comments": 75,
+      "domain": "github.com"
+    }
+  },
+  {
+    "id": "seed-news-24",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Python 3.15 beta lands with faster startup and better error messages",
+    "url": "https://docs.python.org/3/whatsnew/",
+    "source": "Hacker News",
+    "summary": "Clearer tracebacks make it easier to understand what generated code is actually doing.",
+    "author": "ajdlinux",
+    "publishedAt": "2026-11-19T08:00:00Z",
+    "tags": [],
+    "score": 301,
+    "meta": {
+      "comments": 133,
+      "domain": "docs.python.org"
+    }
+  }
+]

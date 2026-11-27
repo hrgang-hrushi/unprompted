@@ -1,0 +1,190 @@
+[
+  {
+    "id": "post-seed-01",
+    "kind": "improvement",
+    "title": "I asked the AI to explain every line before I accepted it",
+    "url": null,
+    "body": "My weather app was 100% generated and I couldn't fix a single bug. Now I make the assistant explain each function in plain English, and I rewrite the explanation in my own comments. If I can't explain it, it doesn't get merged. Two weeks in, I actually understand my codebase and I've deleted about 30% of it.",
+    "tags": [
+      "verification",
+      "learning",
+      "habits"
+    ],
+    "author": {
+      "name": "Maya Chen",
+      "handle": "mayabuilds",
+      "initials": "MC",
+      "joinedAt": "2026-08-14T15:00:00Z"
+    },
+    "votes": 24,
+    "createdAt": "2026-11-20T18:12:00Z",
+    "voters": [
+      "devon_ships",
+      "aisha_reads_docs",
+      "tomas_tests"
+    ]
+  },
+  {
+    "id": "post-seed-02",
+    "kind": "resource",
+    "title": "The official React docs fixed a bug my AI kept reintroducing",
+    "url": "https://react.dev/learn/you-might-not-need-an-effect",
+    "body": "My assistant kept wrapping everything in useEffect and I had infinite re-renders. The 'You Might Not Need an Effect' page explained the actual rule in ten minutes. Read the official page before asking the AI a third time.",
+    "tags": [
+      "react",
+      "docs",
+      "debugging"
+    ],
+    "author": {
+      "name": "Aisha Rahman",
+      "handle": "aisha_reads_docs",
+      "initials": "AR",
+      "joinedAt": "2026-09-21T12:10:00Z"
+    },
+    "votes": 19,
+    "createdAt": "2026-11-22T14:05:00Z",
+    "voters": [
+      "mayabuilds",
+      "tomas_tests"
+    ]
+  },
+  {
+    "id": "post-seed-03",
+    "kind": "discovery",
+    "title": "Write the test first, then let the AI write the code",
+    "url": null,
+    "body": "I flipped my workflow: I write a failing test by hand that describes what I want, then ask the AI to make it pass. The tests are mine, so I know what 'done' means, and generated code that doesn't pass simply doesn't ship. It also stopped the AI from 'fixing' things I didn't ask for.",
+    "tags": [
+      "testing",
+      "workflow",
+      "tdd"
+    ],
+    "author": {
+      "name": "Tomás Ortega",
+      "handle": "tomas_tests",
+      "initials": "TO",
+      "joinedAt": "2026-10-05T09:45:00Z"
+    },
+    "votes": 31,
+    "createdAt": "2026-11-18T09:40:00Z",
+    "voters": [
+      "mayabuilds",
+      "devon_ships",
+      "aisha_reads_docs"
+    ]
+  },
+  {
+    "id": "post-seed-04",
+    "kind": "resource",
+    "title": "OWASP Top 10 as a checklist for AI-written backends",
+    "url": "https://owasp.org/www-project-top-ten/",
+    "body": "Generated login code in my project stored passwords in plain text and built SQL with string concatenation. Going through the OWASP Top 10 one item at a time found four real problems. It's the best hour I've spent on this project.",
+    "tags": [
+      "security",
+      "backend",
+      "checklist"
+    ],
+    "author": {
+      "name": "Devon Price",
+      "handle": "devon_ships",
+      "initials": "DP",
+      "joinedAt": "2026-07-02T19:30:00Z"
+    },
+    "votes": 27,
+    "createdAt": "2026-11-15T21:30:00Z",
+    "voters": [
+      "mayabuilds",
+      "tomas_tests"
+    ]
+  },
+  {
+    "id": "post-seed-05",
+    "kind": "improvement",
+    "title": "Replacing 'AI voice' in my README with my own words",
+    "url": null,
+    "body": "My README said things like 'seamlessly empowers users to leverage'. Nobody talks like that. I rewrote it to say what the app does, who it's for and what's still broken. Two people opened issues the next day because they finally understood the project.",
+    "tags": [
+      "writing",
+      "readme",
+      "originality"
+    ],
+    "author": {
+      "name": "Maya Chen",
+      "handle": "mayabuilds",
+      "initials": "MC",
+      "joinedAt": "2026-08-14T15:00:00Z"
+    },
+    "votes": 15,
+    "createdAt": "2026-11-24T11:15:00Z",
+    "voters": [
+      "aisha_reads_docs"
+    ]
+  },
+  {
+    "id": "post-seed-06",
+    "kind": "discovery",
+    "title": "Check the version: half my 'bugs' were APIs from an old release",
+    "url": "https://docs.python.org/3/whatsnew/index.html",
+    "body": "The assistant kept using functions that were renamed or removed. Now I pin versions in my requirements file and check the 'What's New' page of the docs for that exact version before trusting a suggestion.",
+    "tags": [
+      "python",
+      "docs",
+      "versions"
+    ],
+    "author": {
+      "name": "Aisha Rahman",
+      "handle": "aisha_reads_docs",
+      "initials": "AR",
+      "joinedAt": "2026-09-21T12:10:00Z"
+    },
+    "votes": 12,
+    "createdAt": "2026-11-25T16:50:00Z",
+    "voters": [
+      "devon_ships"
+    ]
+  },
+  {
+    "id": "post-seed-07",
+    "kind": "resource",
+    "title": "Learn Git Branching made AI-generated merge conflicts less scary",
+    "url": "https://learngitbranching.js.org/",
+    "body": "When my agent made three branches and a mess of conflicts I had no idea what was happening. This interactive tutorial taught me rebase and merge visually in an afternoon. Highly recommend before letting any tool touch your git history.",
+    "tags": [
+      "git",
+      "learning"
+    ],
+    "author": {
+      "name": "Devon Price",
+      "handle": "devon_ships",
+      "initials": "DP",
+      "joinedAt": "2026-07-02T19:30:00Z"
+    },
+    "votes": 9,
+    "createdAt": "2026-11-26T08:20:00Z",
+    "voters": []
+  },
+  {
+    "id": "post-seed-08",
+    "kind": "improvement",
+    "title": "I read one Stack Overflow answer fully instead of copying the snippet",
+    "url": "https://stackoverflow.com/questions/513832",
+    "body": "The AI used == to compare strings in my Java project and it 'worked' in my tests. The top human answer on Stack Overflow explains string interning and why it breaks later. Reading the whole answer, comments included, taught me more than the fix itself.",
+    "tags": [
+      "java",
+      "stackoverflow",
+      "learning"
+    ],
+    "author": {
+      "name": "Tomás Ortega",
+      "handle": "tomas_tests",
+      "initials": "TO",
+      "joinedAt": "2026-10-05T09:45:00Z"
+    },
+    "votes": 17,
+    "createdAt": "2026-11-21T13:00:00Z",
+    "voters": [
+      "mayabuilds",
+      "aisha_reads_docs"
+    ]
+  }
+]

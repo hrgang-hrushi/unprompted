@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Unprompted</title>
+  <meta name="description" content="The human layer for AI-built projects. Find, distill and keep human-written sources.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121419" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- Apply the saved theme before first paint so there is never a flash. -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("unprompted.theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) { /* storage blocked: follow the OS */ }
+    })();
+  </script>
+  <link rel="preload" href="assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/shell.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/views.css">
+  <script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Icon sprite: 20px grid, 1.5px stroke, round joins. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-today" viewBox="0 0 20 20"><path d="M2.5 15.5h15M5.5 15.5a4.5 4.5 0 0 1 9 0M10 4.5v2M4.7 7.7l1.4 1.4M15.3 7.7l-1.4 1.4M2.8 12.2h1.6M15.6 12.2h1.6"/></symbol>
+    <symbol id="i-news" viewBox="0 0 20 20"><path d="M4.5 9.5a6 6 0 0 1 6 6M4.5 4.5a11 11 0 0 1 11 11"/><circle cx="5.25" cy="14.75" r="1.1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.25"/><path d="m13 13 3.5 3.5"/></symbol>
+    <symbol id="i-distill" viewBox="0 0 20 20"><path d="M10 2.75c2.9 3.5 4.75 6.1 4.75 8.5a4.75 4.75 0 0 1-9.5 0c0-2.4 1.85-5 4.75-8.5z"/><path d="M7.9 11.6a2.2 2.2 0 0 0 2.1 2"/></symbol>
+    <symbol id="i-library" viewBox="0 0 20 20"><path d="M4.5 4v12.5M8 4v12.5M3 16.5h14M11.2 4.8l3.3 11.4"/></symbol>
+    <symbol id="i-community" viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H8.2L5 13.5v-2.6A2 2 0 0 1 3.5 9z"/><path d="M15.5 7.4A2 2 0 0 1 16.5 9.2v3.3a2 2 0 0 1-1.5 1.9V17l-3-2.5h-1.8a2 2 0 0 1-1.8-1.1"/></symbol>
+    <symbol id="i-profile" viewBox="0 0 20 20"><circle cx="10" cy="7.25" r="3"/><path d="M4.5 16.5a5.5 5.5 0 0 1 11 0"/></symbol>
+    <symbol id="i-command" viewBox="0 0 20 20"><path d="M7.5 7.5V6A1.5 1.5 0 1 0 6 7.5h1.5zm0 0h5m-5 0v5m5-5V6A1.5 1.5 0 1 1 14 7.5h-1.5zm0 0v5m0 0H14a1.5 1.5 0 1 1-1.5 1.5v-1.5zm0 0h-5m0 0V14A1.5 1.5 0 1 1 6 12.5h1.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.25"/><path d="M10 2.5V4M10 16v1.5M2.5 10H4M16 10h1.5M4.7 4.7l1.06 1.06M14.24 14.24l1.06 1.06M4.7 15.3l1.06-1.06M14.24 5.76l1.06-1.06"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 20 20"><path d="M16 12.2A6.5 6.5 0 0 1 7.8 4a6.5 6.5 0 1 0 8.2 8.2z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 20 20"><rect x="2.75" y="4" width="14.5" height="9.5" rx="1.5"/><path d="M7 16.5h6M10 13.5v3"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 20 20"><path d="M6 3.5h8a1 1 0 0 1 1 1V17l-5-3.2L5 17V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-bookmark-check" viewBox="0 0 20 20"><path d="M6 3.5h8a1 1 0 0 1 1 1V17l-5-3.2L5 17V4.5a1 1 0 0 1 1-1z"/><path d="m7.6 8.4 1.6 1.6 3.2-3.3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 20 20"><path d="M11 3.5h5.5V9M16.5 3.5 9.5 10.5M14 11.5v3a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-vote" viewBox="0 0 20 20"><path d="M10 4 4.5 10.5h3.25V16h4.5v-5.5h3.25z"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 20 20"><path d="M4 4.5h12a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.75"/><path d="M10 6.5V10l2.5 1.5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 20 20"><path d="m10 3 2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.8l-4.3 2.3.9-4.8L3.1 8l4.8-.6z"/></symbol>
+    <symbol id="i-fork" viewBox="0 0 20 20"><circle cx="6" cy="4.75" r="1.75"/><circle cx="14" cy="4.75" r="1.75"/><circle cx="10" cy="15.25" r="1.75"/><path d="M6 6.5v1A2.5 2.5 0 0 0 8.5 10h3A2.5 2.5 0 0 0 14 7.5v-1M10 10v3.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.75"/><path d="m7 10.2 2 2 4-4.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.25h-3.25"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 20 20"><path d="M8.7 3.9a1.5 1.5 0 0 1 2.6 0l5.8 10.1a1.5 1.5 0 0 1-1.3 2.25H4.2A1.5 1.5 0 0 1 2.9 14z"/><path d="M10 8v3.2M10 13.6v.05"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 20 20"><path d="M3 3l14 14M10 15.5v.05M7.5 12.8a3.6 3.6 0 0 1 3.9-.7M4.8 10.1a7.4 7.4 0 0 1 3-1.8M15.2 10.1a7.4 7.4 0 0 0-2.4-1.6M2.5 7.4a11 11 0 0 1 2.2-1.6M17.5 7.4A11 11 0 0 0 9 4.6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 20 20"><rect x="7" y="7" width="9.5" height="9.5" rx="1.5"/><path d="M13 7V5a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 4 5v6.5A1.5 1.5 0 0 0 5.5 13H7"/></symbol>
+    <symbol id="i-link" viewBox="0 0 20 20"><path d="M8.5 11.5a3 3 0 0 0 4.24 0l2.5-2.5A3 3 0 0 0 11 4.76l-1 1M11.5 8.5a3 3 0 0 0-4.24 0l-2.5 2.5A3 3 0 0 0 9 15.24l1-1"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 20 20"><path d="M4 5.5h12M8 5.5V4h4v1.5M5.5 5.5l.7 10a1.5 1.5 0 0 0 1.5 1.4h4.6a1.5 1.5 0 0 0 1.5-1.4l.7-10"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 20 20"><path d="M12.5 4.5l3 3L7 16H4v-3zM11 6l3 3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 20 20"><path d="M3 6a1.5 1.5 0 0 1 1.5-1.5h3.3l1.7 1.75h6A1.5 1.5 0 0 1 17 7.75v6.75A1.5 1.5 0 0 1 15.5 16h-11A1.5 1.5 0 0 1 3 14.5z"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 20 20"><path d="M3 11h4l1 2h4l1-2h4M5.2 4.5h9.6L17 11v4a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15v-4z"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 20 20"><rect x="2.5" y="5" width="15" height="10" rx="1.5"/><path d="M5.5 8h.05M8.5 8h.05M11.5 8h.05M14.5 8h.05M5.5 11h.05M14.5 11h.05M8 11.5h4"/></symbol>
+    <symbol id="i-type-documentation" viewBox="0 0 20 20"><path d="M10 5.5C8.5 4.3 6.3 4 3.5 4.2v11c2.8-.2 5 .1 6.5 1.3 1.5-1.2 3.7-1.5 6.5-1.3v-11C13.7 4 11.5 4.3 10 5.5zM10 5.5v11"/></symbol>
+    <symbol id="i-type-tutorial" viewBox="0 0 20 20"><path d="M2.5 8 10 4.5 17.5 8 10 11.5z"/><path d="M5.5 9.5V13c1.2 1.3 2.7 2 4.5 2s3.3-.7 4.5-2V9.5M17.5 8v4"/></symbol>
+    <symbol id="i-type-discussion" viewBox="0 0 20 20"><path d="M4 4.5h12a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1z"/><path d="M8.6 7.6a1.5 1.5 0 1 1 2 1.4c-.4.2-.6.5-.6.9v.3M10 11.8v.05"/></symbol>
+    <symbol id="i-type-repository" viewBox="0 0 20 20"><path d="M5 15V4.75A1.25 1.25 0 0 1 6.25 3.5H15.5v10H6.25A1.25 1.25 0 0 0 5 14.75 1.25 1.25 0 0 0 6.25 16H7.5M15.5 13.5V16H11.5M7.5 14.5v3l1.5-1 1.5 1v-3"/></symbol>
+    <symbol id="i-type-news" viewBox="0 0 20 20"><path d="M4.5 4H14v11a1.5 1.5 0 0 0 1.5 1.5h-11A1.5 1.5 0 0 1 3 15V5.5A1.5 1.5 0 0 1 4.5 4zM14 8h2.5v7a1.5 1.5 0 0 1-1 1.4M6 7.5h5M6 10.5h5M6 13h3"/></symbol>
+    <symbol id="i-seal" viewBox="0 0 20 20"><path d="m10 2.8 1.8 1.3 2.2-.1.7 2.1 1.8 1.3-.7 2.1.7 2.1-1.8 1.3-.7 2.1-2.2-.1-1.8 1.3-1.8-1.3-2.2.1-.7-2.1-1.8-1.3.7-2.1-.7-2.1L5.3 6.1 6 4l2.2.1z"/><path d="m7.6 9.8 1.6 1.6 3.2-3.3"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7.5 5 4 8.5 7.5 12M4 8.5h8a4 4 0 0 1 0 8H9"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 20 20"><path d="M16 10H4M9 5l-5 5 5 5"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 20 20"><path d="M16 4.5V9a2.5 2.5 0 0 1-2.5 2.5H4M7.5 8 4 11.5 7.5 15"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 20 20"><path d="M8 3.5 6.5 16.5M13.5 3.5 12 16.5M4 7.5h12.5M3.5 12.5H16"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 20 20"><path d="M2.5 10h3l2-4.5 3.5 9 2-4.5h4.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 20 20"><path d="M4 9.5h4V14H4zM4 9.5C4 7 5 5.5 7.5 5M12 9.5h4V14h-4zM12 9.5c0-2.5 1-4 3.5-4.5"/></symbol>
+    <symbol id="i-beaker" viewBox="0 0 20 20"><path d="M7.5 3.5h5M8.5 3.5v4.2L4 15a1.3 1.3 0 0 0 1.1 2h9.8A1.3 1.3 0 0 0 16 15l-4.5-7.3V3.5M6 12.5h8"/></symbol>
+    <symbol id="i-logo" viewBox="0 0 20 20"><path d="M6.5 5v5.5a3.5 3.5 0 0 0 7 0V5"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <!-- Desktop sidebar -->
+    <aside class="sidebar" aria-label="Primary">
+      <a class="brand" href="#/" aria-label="Unprompted, go to Today">
+        <span class="brand-mark" aria-hidden="true"><svg class="i"><use href="#i-logo"/></svg></span>
+        <span class="brand-name">Unprompted</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <ul data-nav></ul>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="sources" data-sources aria-live="polite"></div>
+        <button class="sidebar-kbd" type="button" data-action="shortcuts">
+          <svg class="i i-sm" aria-hidden="true"><use href="#i-keyboard"/></svg>
+          <span>Keyboard shortcuts</span>
+          <kbd>?</kbd>
+        </button>
+      </div>
+    </aside>
+
+    <div class="frame">
+      <header class="topbar">
+        <a class="brand brand--compact" href="#/" aria-label="Unprompted, go to Today">
+          <span class="brand-mark" aria-hidden="true"><svg class="i"><use href="#i-logo"/></svg></span>
+          <span class="brand-name">Unprompted</span>
+        </a>
+        <form class="topsearch" role="search" data-topsearch>
+          <label class="sr-only" for="topsearch-input">Search human-written sources</label>
+          <svg class="i i-sm" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="topsearch-input" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="Search docs, tutorials, threads, repos">
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+        <div class="topbar-actions">
+          <button type="button" class="demo-pill" data-demo-pill hidden aria-haspopup="dialog">
+            <span class="demo-dot" aria-hidden="true"></span>Demo data
+          </button>
+          <button type="button" class="icon-btn only-mobile" data-href="#/distill" aria-label="Distill a page">
+            <svg class="i" aria-hidden="true"><use href="#i-distill"/></svg>
+          </button>
+          <button type="button" class="cmdk-btn" data-action="palette" aria-label="Open command palette" aria-keyshortcuts="Control+K Meta+K">
+            <svg class="i i-sm" aria-hidden="true"><use href="#i-command"/></svg>
+            <span class="cmdk-label">Commands</span>
+            <kbd class="cmdk-kbd" data-mod-key>Ctrl K</kbd>
+          </button>
+          <button type="button" class="icon-btn" data-action="theme" aria-label="Change theme">
+            <svg class="i" aria-hidden="true"><use href="#i-sun" data-theme-icon/></svg>
+          </button>
+          <a class="avatar-btn" href="#/profile" aria-label="Your profile" data-avatar>GC</a>
+        </div>
+      </header>
+
+      <div class="offline-strip" data-offline-strip hidden role="status"></div>
+
+      <main id="main" class="main" tabindex="-1">
+        <div class="view" data-view></div>
+      </main>
+    </div>
+
+    <!-- Mobile tab bar -->
+    <nav class="tabbar" aria-label="Main">
+      <ul data-tabs></ul>
+    </nav>
+  </div>
+
+  <div class="toasts" data-toasts aria-live="polite" aria-relevant="additions"></div>
+  <div class="sr-only" aria-live="polite" data-announcer></div>
+</body>
+</html>

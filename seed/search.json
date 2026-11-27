@@ -1,0 +1,830 @@
+[
+  {
+    "id": "seed-tutorial-1",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "The Modern JavaScript Tutorial",
+    "url": "https://javascript.info/",
+    "source": "javascript.info",
+    "summary": "A free, thorough tutorial covering JavaScript from the basics to advanced topics like closures, promises and modules.",
+    "author": "Ilya Kantor",
+    "publishedAt": "2026-06-01T00:00:00Z",
+    "tags": [
+      "javascript",
+      "beginners",
+      "webdev"
+    ],
+    "score": 980,
+    "meta": {
+      "readingMinutes": 30,
+      "level": "Beginner"
+    }
+  },
+  {
+    "id": "seed-tutorial-2",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "Learn web development (MDN)",
+    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+    "source": "MDN",
+    "summary": "Mozilla's structured curriculum for HTML, CSS and JavaScript, with assessments.",
+    "author": "Mozilla",
+    "publishedAt": "2026-09-10T00:00:00Z",
+    "tags": [
+      "html",
+      "css",
+      "javascript",
+      "beginners"
+    ],
+    "score": 870,
+    "meta": {
+      "readingMinutes": 20,
+      "level": "Beginner"
+    }
+  },
+  {
+    "id": "seed-tutorial-3",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "Python Virtual Environments: A Primer",
+    "url": "https://realpython.com/python-virtual-environments-a-primer/",
+    "source": "Real Python",
+    "summary": "Why virtual environments exist, how to create them and how to keep dependencies under control.",
+    "author": "Martin Breuss",
+    "publishedAt": "2025-11-20T00:00:00Z",
+    "tags": [
+      "python",
+      "venv",
+      "pip"
+    ],
+    "score": 640,
+    "meta": {
+      "readingMinutes": 18,
+      "level": "Beginner"
+    }
+  },
+  {
+    "id": "seed-tutorial-4",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "Java Exceptions: try, catch and custom exceptions",
+    "url": "https://www.baeldung.com/java-exceptions",
+    "source": "Baeldung",
+    "summary": "How checked and unchecked exceptions work, with examples of writing your own exception classes.",
+    "author": "Baeldung",
+    "publishedAt": "2025-08-14T00:00:00Z",
+    "tags": [
+      "java",
+      "exceptions",
+      "oop"
+    ],
+    "score": 520,
+    "meta": {
+      "readingMinutes": 12,
+      "level": "Beginner"
+    }
+  },
+  {
+    "id": "seed-tutorial-5",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "Guide to the Java ArrayList",
+    "url": "https://www.baeldung.com/java-arraylist",
+    "source": "Baeldung",
+    "summary": "Creating, filling, searching and sorting ArrayLists, with notes on performance.",
+    "author": "Baeldung",
+    "publishedAt": "2025-07-02T00:00:00Z",
+    "tags": [
+      "java",
+      "collections",
+      "arraylist"
+    ],
+    "score": 470,
+    "meta": {
+      "readingMinutes": 9,
+      "level": "Beginner"
+    }
+  },
+  {
+    "id": "seed-tutorial-6",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "Learn Git Branching",
+    "url": "https://learngitbranching.js.org/",
+    "source": "learngitbranching.js.org",
+    "summary": "An interactive, visual way to understand branches, merges and rebases.",
+    "author": "Peter Cottle",
+    "publishedAt": "2025-12-01T00:00:00Z",
+    "tags": [
+      "git",
+      "beginners"
+    ],
+    "score": 910,
+    "meta": {
+      "readingMinutes": 25,
+      "level": "Beginner"
+    }
+  },
+  {
+    "id": "seed-tutorial-7",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "freeCodeCamp: Responsive Web Design",
+    "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/",
+    "source": "freeCodeCamp",
+    "summary": "Hands-on projects that teach HTML and CSS layout, flexbox, grid and accessibility.",
+    "author": "freeCodeCamp",
+    "publishedAt": "2026-02-15T00:00:00Z",
+    "tags": [
+      "css",
+      "html",
+      "responsive",
+      "beginners"
+    ],
+    "score": 1200,
+    "meta": {
+      "readingMinutes": 40,
+      "level": "Beginner"
+    }
+  },
+  {
+    "id": "seed-tutorial-8",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "Testing JavaScript with Jest: a practical introduction",
+    "url": "https://jestjs.io/docs/getting-started",
+    "source": "Jest",
+    "summary": "Write your first unit tests, use matchers and mock modules.",
+    "author": "Jest team",
+    "publishedAt": "2026-03-01T00:00:00Z",
+    "tags": [
+      "testing",
+      "javascript",
+      "jest"
+    ],
+    "score": 330,
+    "meta": {
+      "readingMinutes": 10,
+      "level": "Intermediate"
+    }
+  },
+  {
+    "id": "seed-tutorial-9",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "Building a REST API with FastAPI",
+    "url": "https://fastapi.tiangolo.com/tutorial/",
+    "source": "FastAPI",
+    "summary": "The official tutorial: path operations, validation with type hints and automatic docs.",
+    "author": "Sebastián Ramírez",
+    "publishedAt": "2026-05-05T00:00:00Z",
+    "tags": [
+      "python",
+      "api",
+      "fastapi"
+    ],
+    "score": 760,
+    "meta": {
+      "readingMinutes": 35,
+      "level": "Intermediate"
+    }
+  },
+  {
+    "id": "seed-tutorial-10",
+    "type": "tutorial",
+    "typeLabel": "Tutorial",
+    "title": "Writing secure code with an AI assistant: a review checklist",
+    "url": "https://owasp.org/www-project-top-ten/",
+    "source": "OWASP",
+    "summary": "Use the OWASP Top 10 as a checklist for reviewing generated code before it ships.",
+    "author": "OWASP",
+    "publishedAt": "2026-04-11T00:00:00Z",
+    "tags": [
+      "security",
+      "ai",
+      "code-review"
+    ],
+    "score": 410,
+    "meta": {
+      "readingMinutes": 15,
+      "level": "Advanced"
+    }
+  },
+  {
+    "id": "seed-documentation-11",
+    "type": "documentation",
+    "typeLabel": "Documentation",
+    "title": "React Reference: Built-in Hooks",
+    "url": "https://react.dev/reference/react/hooks",
+    "source": "Official Docs",
+    "summary": "Every built-in React hook with rules and common pitfalls.",
+    "author": "Meta",
+    "publishedAt": null,
+    "tags": [
+      "react",
+      "hooks"
+    ],
+    "score": 0,
+    "meta": {
+      "framework": "React",
+      "official": true
+    }
+  },
+  {
+    "id": "seed-documentation-12",
+    "type": "documentation",
+    "typeLabel": "Documentation",
+    "title": "Java SE 17 API Specification",
+    "url": "https://docs.oracle.com/en/java/javase/17/docs/api/index.html",
+    "source": "Official Docs",
+    "summary": "The official reference for every class in the Java standard library.",
+    "author": "Oracle",
+    "publishedAt": null,
+    "tags": [
+      "java",
+      "api",
+      "collections"
+    ],
+    "score": 0,
+    "meta": {
+      "framework": "Java",
+      "official": true
+    }
+  },
+  {
+    "id": "seed-documentation-13",
+    "type": "documentation",
+    "typeLabel": "Documentation",
+    "title": "The Python Tutorial",
+    "url": "https://docs.python.org/3/tutorial/index.html",
+    "source": "Official Docs",
+    "summary": "The official beginner-friendly tour of Python.",
+    "author": "Python Software Foundation",
+    "publishedAt": null,
+    "tags": [
+      "python",
+      "tutorial"
+    ],
+    "score": 0,
+    "meta": {
+      "framework": "Python",
+      "official": true
+    }
+  },
+  {
+    "id": "seed-documentation-14",
+    "type": "documentation",
+    "typeLabel": "Documentation",
+    "title": "MDN: Using the Fetch API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+    "source": "Official Docs",
+    "summary": "Make HTTP requests from the browser and handle errors properly.",
+    "author": "Mozilla",
+    "publishedAt": null,
+    "tags": [
+      "fetch",
+      "javascript",
+      "http"
+    ],
+    "score": 0,
+    "meta": {
+      "framework": "Web APIs",
+      "official": true
+    }
+  },
+  {
+    "id": "seed-documentation-15",
+    "type": "documentation",
+    "typeLabel": "Documentation",
+    "title": "Anthropic Claude Documentation",
+    "url": "https://docs.anthropic.com/en/docs/welcome",
+    "source": "Official Docs",
+    "summary": "Official docs for building with Claude, including prompt engineering and tool use.",
+    "author": "Anthropic",
+    "publishedAt": null,
+    "tags": [
+      "claude",
+      "llm",
+      "prompting"
+    ],
+    "score": 0,
+    "meta": {
+      "framework": "Claude API",
+      "official": true
+    }
+  },
+  {
+    "id": "seed-documentation-16",
+    "type": "documentation",
+    "typeLabel": "Documentation",
+    "title": "OpenAI API Documentation",
+    "url": "https://platform.openai.com/docs/overview",
+    "source": "Official Docs",
+    "summary": "Official docs for the OpenAI API and its safety best practices.",
+    "author": "OpenAI",
+    "publishedAt": null,
+    "tags": [
+      "openai",
+      "llm",
+      "api"
+    ],
+    "score": 0,
+    "meta": {
+      "framework": "OpenAI API",
+      "official": true
+    }
+  },
+  {
+    "id": "seed-documentation-17",
+    "type": "documentation",
+    "typeLabel": "Documentation",
+    "title": "Git Documentation",
+    "url": "https://git-scm.com/doc",
+    "source": "Official Docs",
+    "summary": "The official Git reference and the free Pro Git book.",
+    "author": "Git project",
+    "publishedAt": null,
+    "tags": [
+      "git",
+      "version-control"
+    ],
+    "score": 0,
+    "meta": {
+      "framework": "Git",
+      "official": true
+    }
+  },
+  {
+    "id": "seed-documentation-18",
+    "type": "documentation",
+    "typeLabel": "Documentation",
+    "title": "Spring Boot Reference Documentation",
+    "url": "https://docs.spring.io/spring-boot/index.html",
+    "source": "Official Docs",
+    "summary": "Build production-ready Java applications.",
+    "author": "VMware",
+    "publishedAt": null,
+    "tags": [
+      "spring",
+      "java",
+      "backend"
+    ],
+    "score": 0,
+    "meta": {
+      "framework": "Spring Boot",
+      "official": true
+    }
+  },
+  {
+    "id": "seed-discussion-19",
+    "type": "discussion",
+    "typeLabel": "Discussion",
+    "title": "How do I undo the most recent local commits in Git?",
+    "url": "https://stackoverflow.com/questions/927358",
+    "source": "Stack Overflow",
+    "summary": "Stack Overflow question with many human answers, including an accepted solution. Tagged git, version-control, git-commit, undo.",
+    "author": "Hamza Yerlikaya",
+    "publishedAt": "2009-05-29T18:09:14Z",
+    "tags": [
+      "git",
+      "version-control",
+      "git-commit",
+      "undo"
+    ],
+    "score": 26000,
+    "meta": {
+      "answers": 100,
+      "answered": true
+    }
+  },
+  {
+    "id": "seed-discussion-20",
+    "type": "discussion",
+    "typeLabel": "Discussion",
+    "title": "How do I compare strings in Java?",
+    "url": "https://stackoverflow.com/questions/513832",
+    "source": "Stack Overflow",
+    "summary": "Stack Overflow question with 23 human answers, including an accepted solution. Tagged java, string, equality.",
+    "author": "Nathan H",
+    "publishedAt": "2009-02-04T23:17:48Z",
+    "tags": [
+      "java",
+      "string",
+      "equality"
+    ],
+    "score": 724,
+    "meta": {
+      "answers": 23,
+      "answered": true
+    }
+  },
+  {
+    "id": "seed-discussion-21",
+    "type": "discussion",
+    "typeLabel": "Discussion",
+    "title": "What is a NullPointerException, and how do I fix it?",
+    "url": "https://stackoverflow.com/questions/218384",
+    "source": "Stack Overflow",
+    "summary": "Stack Overflow question with 12 human answers, including an accepted solution. Tagged java, nullpointerexception.",
+    "author": "Ziggy",
+    "publishedAt": "2008-10-20T13:18:08Z",
+    "tags": [
+      "java",
+      "nullpointerexception"
+    ],
+    "score": 210,
+    "meta": {
+      "answers": 12,
+      "answered": true
+    }
+  },
+  {
+    "id": "seed-discussion-22",
+    "type": "discussion",
+    "typeLabel": "Discussion",
+    "title": "Is Java \"pass-by-reference\" or \"pass-by-value\"?",
+    "url": "https://stackoverflow.com/questions/40480",
+    "source": "Stack Overflow",
+    "summary": "Stack Overflow question with 80+ human answers, including an accepted solution. Tagged java, methods, parameter-passing.",
+    "author": "user4315",
+    "publishedAt": "2008-09-02T20:14:29Z",
+    "tags": [
+      "java",
+      "methods",
+      "parameter-passing"
+    ],
+    "score": 7600,
+    "meta": {
+      "answers": 85,
+      "answered": true
+    }
+  },
+  {
+    "id": "seed-discussion-23",
+    "type": "discussion",
+    "typeLabel": "Discussion",
+    "title": "How do I return the response from an asynchronous call?",
+    "url": "https://stackoverflow.com/questions/14220321",
+    "source": "Stack Overflow",
+    "summary": "Stack Overflow question with 40+ human answers, including an accepted solution. Tagged javascript, ajax, asynchronous, promise.",
+    "author": "Felix Kling",
+    "publishedAt": "2013-01-08T17:06:14Z",
+    "tags": [
+      "javascript",
+      "ajax",
+      "asynchronous",
+      "promise"
+    ],
+    "score": 6100,
+    "meta": {
+      "answers": 42,
+      "answered": true
+    }
+  },
+  {
+    "id": "seed-discussion-24",
+    "type": "discussion",
+    "typeLabel": "Discussion",
+    "title": "What does the \"yield\" keyword do in Python?",
+    "url": "https://stackoverflow.com/questions/231767",
+    "source": "Stack Overflow",
+    "summary": "Stack Overflow question with 50 human answers, including an accepted solution. Tagged python, iterator, generator.",
+    "author": "Alex. S.",
+    "publishedAt": "2008-10-23T22:21:11Z",
+    "tags": [
+      "python",
+      "iterator",
+      "generator"
+    ],
+    "score": 12900,
+    "meta": {
+      "answers": 50,
+      "answered": true
+    }
+  },
+  {
+    "id": "seed-discussion-25",
+    "type": "discussion",
+    "typeLabel": "Discussion",
+    "title": "How can I remove a specific item from an array in JavaScript?",
+    "url": "https://stackoverflow.com/questions/5767325",
+    "source": "Stack Overflow",
+    "summary": "Stack Overflow question with 150+ human answers, including an accepted solution. Tagged javascript, arrays.",
+    "author": "Walker",
+    "publishedAt": "2011-04-23T22:17:18Z",
+    "tags": [
+      "javascript",
+      "arrays"
+    ],
+    "score": 11800,
+    "meta": {
+      "answers": 150,
+      "answered": true
+    }
+  },
+  {
+    "id": "seed-discussion-26",
+    "type": "discussion",
+    "typeLabel": "Discussion",
+    "title": "Why is processing a sorted array faster than processing an unsorted array?",
+    "url": "https://stackoverflow.com/questions/11227809",
+    "source": "Stack Overflow",
+    "summary": "Stack Overflow question with 26 human answers, including an accepted solution. Tagged java, c++, performance, branch-prediction.",
+    "author": "GManNickG",
+    "publishedAt": "2012-06-27T13:51:36Z",
+    "tags": [
+      "java",
+      "c++",
+      "performance",
+      "branch-prediction"
+    ],
+    "score": 27000,
+    "meta": {
+      "answers": 26,
+      "answered": true
+    }
+  },
+  {
+    "id": "seed-repository-27",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "facebook/react",
+    "url": "https://github.com/facebook/react",
+    "source": "GitHub",
+    "summary": "The library for web and native user interfaces.",
+    "author": "facebook",
+    "publishedAt": "2026-11-26T22:10:00Z",
+    "tags": [
+      "react",
+      "javascript",
+      "frontend",
+      "ui"
+    ],
+    "score": 243000,
+    "meta": {
+      "stars": 243000,
+      "language": "JavaScript",
+      "forks": 50300
+    }
+  },
+  {
+    "id": "seed-repository-28",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "vercel/next.js",
+    "url": "https://github.com/vercel/next.js",
+    "source": "GitHub",
+    "summary": "The React Framework.",
+    "author": "vercel",
+    "publishedAt": "2026-11-27T01:00:00Z",
+    "tags": [
+      "nextjs",
+      "react",
+      "ssr"
+    ],
+    "score": 136000,
+    "meta": {
+      "stars": 136000,
+      "language": "JavaScript",
+      "forks": 29600
+    }
+  },
+  {
+    "id": "seed-repository-29",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "microsoft/TypeScript",
+    "url": "https://github.com/microsoft/TypeScript",
+    "source": "GitHub",
+    "summary": "TypeScript is a superset of JavaScript that compiles to clean JavaScript output.",
+    "author": "microsoft",
+    "publishedAt": "2026-11-26T19:30:00Z",
+    "tags": [
+      "typescript",
+      "javascript",
+      "language"
+    ],
+    "score": 106000,
+    "meta": {
+      "stars": 106000,
+      "language": "TypeScript",
+      "forks": 13000
+    }
+  },
+  {
+    "id": "seed-repository-30",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "fastapi/fastapi",
+    "url": "https://github.com/fastapi/fastapi",
+    "source": "GitHub",
+    "summary": "FastAPI framework, high performance, easy to learn, fast to code, ready for production.",
+    "author": "fastapi",
+    "publishedAt": "2026-11-25T12:00:00Z",
+    "tags": [
+      "python",
+      "api",
+      "fastapi"
+    ],
+    "score": 92000,
+    "meta": {
+      "stars": 92000,
+      "language": "Python",
+      "forks": 8000
+    }
+  },
+  {
+    "id": "seed-repository-31",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "spring-projects/spring-boot",
+    "url": "https://github.com/spring-projects/spring-boot",
+    "source": "GitHub",
+    "summary": "Spring Boot helps you to create Spring-powered, production-grade applications and services with absolute minimum fuss.",
+    "author": "spring-projects",
+    "publishedAt": "2026-11-26T09:00:00Z",
+    "tags": [
+      "java",
+      "spring",
+      "backend"
+    ],
+    "score": 78000,
+    "meta": {
+      "stars": 78000,
+      "language": "Java",
+      "forks": 41000
+    }
+  },
+  {
+    "id": "seed-repository-32",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "iluwatar/java-design-patterns",
+    "url": "https://github.com/iluwatar/java-design-patterns",
+    "source": "GitHub",
+    "summary": "Design patterns implemented in Java, each with an explanation and diagram.",
+    "author": "iluwatar",
+    "publishedAt": "2026-11-20T08:00:00Z",
+    "tags": [
+      "java",
+      "design-patterns",
+      "oop"
+    ],
+    "score": 92000,
+    "meta": {
+      "stars": 92000,
+      "language": "Java",
+      "forks": 27000
+    }
+  },
+  {
+    "id": "seed-repository-33",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "TheAlgorithms/Java",
+    "url": "https://github.com/TheAlgorithms/Java",
+    "source": "GitHub",
+    "summary": "All algorithms implemented in Java.",
+    "author": "TheAlgorithms",
+    "publishedAt": "2026-11-24T15:00:00Z",
+    "tags": [
+      "java",
+      "algorithms",
+      "data-structures"
+    ],
+    "score": 61000,
+    "meta": {
+      "stars": 61000,
+      "language": "Java",
+      "forks": 20000
+    }
+  },
+  {
+    "id": "seed-repository-34",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "modelcontextprotocol/servers",
+    "url": "https://github.com/modelcontextprotocol/servers",
+    "source": "GitHub",
+    "summary": "Reference implementations of Model Context Protocol servers.",
+    "author": "modelcontextprotocol",
+    "publishedAt": "2026-11-26T18:00:00Z",
+    "tags": [
+      "mcp",
+      "ai",
+      "agents"
+    ],
+    "score": 70000,
+    "meta": {
+      "stars": 70000,
+      "language": "TypeScript",
+      "forks": 8200
+    }
+  },
+  {
+    "id": "seed-repository-35",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "ollama/ollama",
+    "url": "https://github.com/ollama/ollama",
+    "source": "GitHub",
+    "summary": "Get up and running with large language models locally.",
+    "author": "ollama",
+    "publishedAt": "2026-11-27T02:00:00Z",
+    "tags": [
+      "llm",
+      "ai",
+      "local"
+    ],
+    "score": 160000,
+    "meta": {
+      "stars": 160000,
+      "language": "Go",
+      "forks": 13500
+    }
+  },
+  {
+    "id": "seed-repository-36",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "donnemartin/system-design-primer",
+    "url": "https://github.com/donnemartin/system-design-primer",
+    "source": "GitHub",
+    "summary": "Learn how to design large-scale systems.",
+    "author": "donnemartin",
+    "publishedAt": "2026-10-01T00:00:00Z",
+    "tags": [
+      "system-design",
+      "architecture",
+      "interview"
+    ],
+    "score": 300000,
+    "meta": {
+      "stars": 300000,
+      "language": "Python",
+      "forks": 50000
+    }
+  },
+  {
+    "id": "seed-repository-37",
+    "type": "repository",
+    "typeLabel": "Repository",
+    "title": "EbookFoundation/free-programming-books",
+    "url": "https://github.com/EbookFoundation/free-programming-books",
+    "source": "GitHub",
+    "summary": "Freely available programming books.",
+    "author": "EbookFoundation",
+    "publishedAt": "2026-11-25T00:00:00Z",
+    "tags": [
+      "books",
+      "education",
+      "learning"
+    ],
+    "score": 360000,
+    "meta": {
+      "stars": 360000,
+      "language": "Python",
+      "forks": 63000
+    }
+  },
+  {
+    "id": "seed-news-search-1",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "Ask HN: How do you verify code your AI assistant wrote?",
+    "url": "https://news.ycombinator.com/ask",
+    "source": "Hacker News",
+    "summary": "Developers share habits: reading the docs, writing tests first, and reviewing diffs line by line.",
+    "author": "throwaway_dev",
+    "publishedAt": "2026-11-26T03:40:00Z",
+    "tags": [
+      "ai",
+      "testing"
+    ],
+    "score": 331,
+    "meta": {
+      "comments": 412,
+      "domain": "news.ycombinator.com"
+    }
+  },
+  {
+    "id": "seed-news-search-2",
+    "type": "news",
+    "typeLabel": "AI News",
+    "title": "New benchmark shows coding agents still struggle with real-world repos",
+    "url": "https://arxiv.org/list/cs.SE/recent",
+    "source": "Hacker News",
+    "summary": "Most agent failures come from misreading existing code.",
+    "author": "ingve",
+    "publishedAt": "2026-11-24T07:50:00Z",
+    "tags": [
+      "research",
+      "agents"
+    ],
+    "score": 512,
+    "meta": {
+      "comments": 230,
+      "domain": "arxiv.org"
+    }
+  }
+]
