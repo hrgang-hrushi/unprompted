@@ -6,11 +6,10 @@ import { closeAllDialogs, errorState } from "./ui.js";
 // Shown for unknown hashes (#/nonexistent).
 const NotFound = {
   mount(root) {
-    setHTML(root, html`<div class="state notfound" role="status">
-      <div class="state-icon">${icon("search")}</div>
-      <h1 class="state-title">There's no page at this address</h1>
-      <p class="state-body">The link may be old or mistyped. Here's where things live:</p>
-      <ul class="notfound-links">${ROUTES.map((r) => html`<li><a class="chip" href="${hrefFor(r.path)}">${icon(r.icon, "i-sm")}${r.label}</a></li>`)}</ul>
+    setHTML(root, html`<div class="empty" role="status">
+      <h1 class="empty-title">This page doesn't exist</h1>
+      <p class="empty-body">The link may be old or mistyped.</p>
+      <ul class="notfound-links">${NAV_ROUTES.map((p) => { const r = ROUTES.find((x) => x.path === p); return html`<li><a class="link" href="${hrefFor(r.path)}">${r.label}</a></li>`; })}</ul>
     </div>`);
   },
 };
@@ -18,21 +17,22 @@ const NotFound = {
 // Shown when a view's code can't be loaded (server stopped, network dropped).
 const loadFailed = (route) => ({
   mount(root) {
-    setHTML(root, errorState({ code: "NETWORK", message: `Couldn't load ${route.label}.`, hint: "The Unprompted server may have stopped, or your connection dropped. Check that run.sh is still running, then try again." }));
+    setHTML(root, errorState({ code: "NETWORK", message: `Couldn't load ${route.label}.`, hint: "The server may have stopped. Check that run.sh is still running." }));
     root.querySelector("[data-retry]")?.addEventListener("click", () => { current = null; onHash(); });
   },
 });
 
+// News is home. Distill and Profile are reached from search, cards and the account menu.
 export const ROUTES = [
-  { path: "", label: "Today", icon: "today", key: "t", load: () => import("./views/today.js") },
-  { path: "news", label: "AI News", short: "News", icon: "news", key: "n", load: () => import("./views/news.js") },
+  { path: "", label: "News", icon: "news", key: "n", load: () => import("./views/news.js") },
   { path: "search", label: "Search", icon: "search", key: "s", load: () => import("./views/search.js") },
-  { path: "distill", label: "Distill", icon: "distill", key: "d", load: () => import("./views/distill.js") },
   { path: "library", label: "Library", icon: "library", key: "l", load: () => import("./views/library.js") },
   { path: "community", label: "Community", icon: "community", key: "c", load: () => import("./views/community.js") },
+  { path: "distill", label: "Distill", icon: "distill", key: "d", load: () => import("./views/distill.js") },
   { path: "profile", label: "Profile", icon: "profile", key: "p", load: () => import("./views/profile.js") },
 ];
-export const TAB_ROUTES = ["", "news", "search", "library", "community"];
+export const NAV_ROUTES = ["", "search", "library", "community"];
+export const TAB_ROUTES = NAV_ROUTES;
 
 export function parseHash(hash = location.hash) {
   const h = hash.replace(/^#\/?/, "");
@@ -58,7 +58,8 @@ let ctx = null;
 let seq = 0;
 
 async function onHash() {
-  const { path, params } = parseHash();
+  let { path, params } = parseHash();
+  if (path === "news") path = ""; // old links to #/news land on home
   const known = ROUTES.find((r) => r.path === path);
   const route = known || { path: "__404", label: "Not found" };
   const my = ++seq;
@@ -112,8 +113,7 @@ function markNav(path) {
     else a.removeAttribute("aria-current");
   });
   document.body.dataset.route = path;
-  const av = $("[data-avatar]");
-  if (av) path === "profile" ? av.setAttribute("aria-current", "page") : av.removeAttribute("aria-current");
+
 }
 
 export function startRouter(context) {

@@ -23,7 +23,7 @@ export function openShortcutHelp() {
   const dlg = makeDialog("dialog", html`
     <div class="dialog-head">
       <div><h2 class="dialog-title" id="keys-title">Keyboard shortcuts</h2><p class="dialog-sub">${singleKeys.get() ? "Everything here works from any page." : "Single-key shortcuts are off. Turn them on in Profile."}</p></div>
-      <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close">${icon("x")}</button>
+      <button type="button" class="close-btn" data-close aria-label="Close">${icon("x")}</button>
     </div>
     <div class="dialog-body">
       <div class="keys">

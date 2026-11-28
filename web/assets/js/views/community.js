@@ -1,7 +1,7 @@
 // Community: top/new, tag filter, optimistic upvotes, compose dialog with live validation.
-import { html, icon, setHTML, relTime, fullDate, domainOf, isHttpUrl, avatarTint, prefersReducedMotion } from "../util.js";
+import { html, icon, setHTML, relTime, fullDate, isHttpUrl } from "../util.js";
 import { api } from "../api.js";
-import { loader, emptyState, makeDialog, openDialog, toast, errorToast, announce } from "../ui.js";
+import { loader, emptyState, skeletonRows, makeDialog, openDialog, toast, errorToast, announce } from "../ui.js";
 import { navigate } from "../router.js";
 
 const KINDS = {
@@ -16,22 +16,14 @@ let composeOpen = null;
 
 function postTpl(p, i) {
   const k = KINDS[p.kind] || KINDS.resource;
-  return html`<article class="post" id="${p.id}" data-marked="${p.votedByMe ? "true" : "false"}" style="--i:${i}" aria-labelledby="pt-${p.id}">
-    <div class="vote">
-      <button type="button" class="vote-btn" data-vote="${p.id}" aria-pressed="${p.votedByMe ? "true" : "false"}" aria-label="${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}, ${p.votes} ${p.votes === 1 ? "vote" : "votes"}">
-        ${icon("vote")}
-      </button>
-      <span class="vote-count num" data-count="${p.id}" aria-hidden="true">${p.votes}</span>
+  return html`<article class="story" id="${p.id}" style="--i:${i}" aria-labelledby="pt-${p.id}">
+    <div class="story-main">
+      <h3 class="story-title" id="pt-${p.id}">${p.url ? html`<a href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title}</a>` : p.title}</h3>
+      <p class="story-sum">${p.body}</p>
+      <p class="story-meta"><span class="story-kind">${k.label}</span><span>@${p.author.handle}</span><span><time datetime="${p.createdAt}" title="${fullDate(p.createdAt)}">${relTime(p.createdAt)}</time></span></p>
     </div>
-    <div class="post-body">
-      <p class="post-kicker"><span class="badge badge--${p.kind}">${icon(k.icon)}${k.label}</span>${p.url ? html`<span class="domain">${domainOf(p.url)}</span>` : ""}</p>
-      <h3 class="post-title" id="pt-${p.id}">${p.url ? html`<a class="swipe" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title}</a>${icon("external", "i-xs post-ext")}` : html`<span class="swipe">${p.title}</span>`}</h3>
-      <p class="post-text">${p.body}</p>
-      <div class="post-foot">
-        <span class="post-author"><span class="avatar" style="--av:${avatarTint(p.author.handle)}" aria-hidden="true">${p.author.initials}</span><b>${p.author.name}</b><span class="muted">@${p.author.handle}</span></span>
-        <time class="muted" datetime="${p.createdAt}" title="${fullDate(p.createdAt)}">${relTime(p.createdAt)}</time>
-        ${p.tags.length ? html`<span class="tags">${p.tags.map((t) => html`<button type="button" class="tag" data-tag="${t}" aria-label="Filter by ${t}">${t}</button>`)}</span>` : ""}
-      </div>
+    <div class="story-actions">
+      <button type="button" class="vote" data-vote="${p.id}" aria-pressed="${p.votedByMe ? "true" : "false"}" aria-label="${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}, ${p.votes} ${p.votes === 1 ? "vote" : "votes"}">${icon("vote")}<span data-count="${p.id}" aria-hidden="true">${p.votes}</span></button>
     </div>
   </article>`;
 }
@@ -44,50 +36,56 @@ export default {
     let tags = [];
 
     setHTML(root, html`
-      <header class="page-head">
-        <div>
-          <h1 class="page-title">Community</h1>
-          <p class="page-lede">What other vibe coders found, learned and fixed by hand. Share one thing you figured out without a prompt.</p>
+      <div class="page-head">
+        <h1 class="page-title">Community</h1>
+        <button type="button" class="btn btn--primary btn--sm" data-compose>${icon("plus", "i-sm")}Share</button>
+      </div>
+      <div class="comm-tools">
+        <div class="ttabs" role="radiogroup" aria-label="Sort posts">
+          <button type="button" class="ttab" role="radio" data-sort="top" aria-checked="${sort === "top" ? "true" : "false"}">Top</button>
+          <button type="button" class="ttab" role="radio" data-sort="new" aria-checked="${sort === "new" ? "true" : "false"}">New</button>
         </div>
-        <div class="page-actions"><button type="button" class="btn btn--mark btn--lg" data-compose>${icon("plus", "i-sm")}Share a find</button></div>
-      </header>
-      <div class="comm-bar">
-        <div class="seg" role="radiogroup" aria-label="Sort posts">
-          <button type="button" role="radio" data-sort="top" aria-checked="${sort === "top" ? "true" : "false"}">Top</button>
-          <button type="button" role="radio" data-sort="new" aria-checked="${sort === "new" ? "true" : "false"}">New</button>
-        </div>
-        <div class="chips chips--scroll comm-tags" role="group" aria-label="Filter by tag" data-tags></div>
+        <label class="textselect">Tag: <select data-tag-select></select></label>
       </div>
       <h2 class="sr-only" id="posts-title">Posts</h2>
       <div data-feed></div>`);
     const feed = root.querySelector("[data-feed]");
-    const tagsEl = root.querySelector("[data-tags]");
+    const tagSel = root.querySelector("[data-tag-select]");
+    bindVotes();
 
-    const renderTags = () => setHTML(tagsEl, html`
-      <button type="button" class="chip" data-tag="" aria-pressed="${!tag ? "true" : "false"}">All tags</button>
-      ${tags.map((t) => html`<button type="button" class="chip" data-tag="${t.name}" aria-pressed="${t.name === tag ? "true" : "false"}">${t.name}<span class="chip-count">${t.count}</span></button>`)}`);
-
-    const skeleton = html`<div aria-hidden="true">${[0, 1, 2, 3].map(() => html`<div class="post post--skel"><div class="sk" style="width:40px;height:56px;border-radius:8px"></div><div class="sk-lines"><div class="sk sk-line" style="width:90px"></div><div class="sk sk-line sk-line--title"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:50%"></div></div></div>`)}</div>`;
+    const renderTags = () => setHTML(tagSel, html`<option value="" ${!tag ? html`selected` : ""}>All</option>${tags.map((t) => html`<option value="${t.name}" ${t.name === tag ? html`selected` : ""}>${t.name} (${t.count})</option>`)}`);
 
     const run = loader(feed, {
-      skeleton,
+      skeleton: skeletonRows(5),
       fetch: () => api.community({ sort, tag }),
       isEmpty: (d) => { tags = d.tags; renderTags(); return !d.posts.length; },
+      announceEmpty: "No posts",
       empty: () => emptyState({
-        icon: "community",
-        title: tag ? `No posts tagged #${tag} yet` : "No posts yet",
-        body: tag ? "Be the first to share something on this topic, or look at everything." : "Share one thing you learned by reading the docs instead of asking a model.",
-        actions: html`<button type="button" class="btn btn--primary" data-compose>${icon("plus", "i-sm")}Share a find</button>${tag ? html`<button type="button" class="btn" data-tag="">Show all tags</button>` : ""}`,
+        title: tag ? `No posts tagged ${tag} yet` : "No posts yet",
+        body: "Share one thing you learned from a person, not a prompt.",
+        actions: html`<button type="button" class="btn btn--primary btn--sm" data-compose>Share</button>${tag ? html`<button type="button" class="textbtn" data-clear-tag>Show all tags</button>` : ""}`,
       }),
       render: (d) => {
         posts = d.posts;
-        setHTML(feed, html`<div class="post-list">${posts.map(postTpl)}</div>`);
+        setHTML(feed, html`<div class="feed">${posts.map(postTpl)}</div>`);
         announce(`${sort === "new" ? "Newest first" : "Top posts"}${tag ? `, tagged ${tag}` : ""}. ${posts.length} ${posts.length === 1 ? "post" : "posts"}.`);
-        const hash = location.hash.split("#")[2];
-        if (hash) document.getElementById(hash)?.scrollIntoView({ block: "center" });
       },
     });
     refreshFeed = run;
+
+    function bindVotes() {
+      root.addEventListener("click", (e) => {
+        const v = e.target.closest("[data-vote]");
+        if (v) { vote(v.dataset.vote, v); return; }
+        const s = e.target.closest("[data-sort]");
+        if (s) { navigate("community", { sort: s.dataset.sort === "top" ? "" : s.dataset.sort, tag }, { replace: true }); return; }
+        if (e.target.closest("[data-clear-tag]")) { navigate("community", { sort: sort === "top" ? "" : sort }, { replace: true }); return; }
+        if (e.target.closest("[data-compose]")) openCompose();
+      });
+      root.addEventListener("change", (e) => {
+        if (e.target.matches("[data-tag-select]")) navigate("community", { sort: sort === "top" ? "" : sort, tag: e.target.value }, { replace: true });
+      });
+    }
 
     async function vote(id, btn) {
       const p = posts.find((x) => x.id === id);
@@ -95,42 +93,24 @@ export default {
       const before = { votes: p.votes, votedByMe: p.votedByMe };
       p.votedByMe = !p.votedByMe;
       p.votes += p.votedByMe ? 1 : -1;
-      paint(p, btn, true);
+      paint(p, btn);
       announce(p.votedByMe ? `Upvoted. ${p.votes} votes.` : `Upvote removed. ${p.votes} votes.`);
       try {
         const r = await api.vote(id);
         p.votes = r.votes; p.votedByMe = r.votedByMe;
-        paint(p, btn, false);
+        paint(p, btn);
       } catch (err) {
         Object.assign(p, before);
-        paint(p, btn, false);
+        paint(p, btn);
         errorToast(err, "Your vote didn't go through.");
       }
     }
-    function paint(p, btn, animate) {
+    function paint(p, btn) {
       btn.setAttribute("aria-pressed", String(p.votedByMe));
       btn.setAttribute("aria-label", `${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}, ${p.votes} ${p.votes === 1 ? "vote" : "votes"}`);
-      btn.closest(".post").dataset.marked = String(p.votedByMe);
-      const c = root.querySelector(`[data-count="${CSS.escape(p.id)}"]`);
-      if (c) {
-        if (animate && !prefersReducedMotion()) {
-          c.classList.remove("is-up", "is-down"); void c.offsetWidth;
-          c.classList.add(p.votedByMe ? "is-up" : "is-down");
-          btn.classList.remove("is-bump"); void btn.offsetWidth; if (p.votedByMe) btn.classList.add("is-bump");
-        }
-        c.textContent = p.votes;
-      }
+      const c = btn.querySelector("[data-count]");
+      if (c) c.textContent = p.votes;
     }
-
-    root.addEventListener("click", (e) => {
-      const v = e.target.closest("[data-vote]");
-      if (v) { vote(v.dataset.vote, v); return; }
-      const s = e.target.closest("[data-sort]");
-      if (s) { navigate("community", { sort: s.dataset.sort === "top" ? "" : s.dataset.sort, tag }, { replace: true }); return; }
-      const t = e.target.closest("[data-tag]");
-      if (t) { navigate("community", { sort: sort === "top" ? "" : sort, tag: t.dataset.tag }, { replace: true }); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-      if (e.target.closest("[data-compose]")) openCompose();
-    });
 
     renderTags();
     run();
@@ -155,21 +135,19 @@ export function openCompose() {
     <form novalidate data-form>
       <div class="dialog-head">
         <div>
-          <h2 class="dialog-title" id="compose-title">Share a find</h2>
-          <p class="dialog-sub">Post something a person made or learned. Others can upvote it.</p>
+          <h2 class="dialog-title" id="compose-title">Share with the community</h2>
+          <p class="dialog-sub">Something a person made or that you learned by hand.</p>
         </div>
-        <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close">${icon("x")}</button>
+        <button type="button" class="close-btn" data-close aria-label="Close">${icon("x")}</button>
       </div>
       <div class="dialog-body">
         <div class="form-error" data-server-error hidden role="alert"></div>
         <fieldset class="field" style="border:0;padding:0;margin:0">
-          <legend class="field-label">What is it?</legend>
-          <div class="kind-group">
-            ${Object.entries(KINDS).map(([k, v], i) => html`<div class="kind-opt">
-              <input type="radio" name="kind" id="kind-${k}" value="${k}" ${i === 0 ? html`checked` : ""}>
-              <label for="kind-${k}"><b>${v.label}</b><span>${v.desc}</span></label>
-            </div>`)}
+          <legend class="field-label">Type</legend>
+          <div class="pills kind-pills">
+            ${Object.entries(KINDS).map(([k, v], i) => html`<label class="pill kind-pill"><input class="sr-only" type="radio" name="kind" value="${k}" ${i === 0 ? html`checked` : ""}>${v.label}</label>`)}
           </div>
+          <p class="field-help" data-kind-help>${KINDS.resource.desc}</p>
         </fieldset>
         <div class="field">
           <label class="field-label" for="c-title">Title <span class="counter" data-counter="title"></span></label>
@@ -196,9 +174,8 @@ export function openCompose() {
         </div>
       </div>
       <div class="dialog-foot">
-        <span class="foot-note">Posting as <b data-me>@guest</b></span>
-        <button type="button" class="btn btn--ghost" data-close>Cancel</button>
-        <button type="submit" class="btn btn--primary" data-submit>Post to community</button>
+        <button type="button" class="btn btn--plain" data-close>Cancel</button>
+        <button type="submit" class="btn btn--primary" data-submit>Post</button>
       </div>
     </form>`, "compose-title");
 
@@ -209,7 +186,6 @@ export function openCompose() {
   const touched = new Set();
   let submitting = false;
 
-  import("../store.js").then(({ state }) => { if (state.me) dlg.querySelector("[data-me]").textContent = "@" + state.me.handle; });
 
   function errors() {
     const e = {};
@@ -241,7 +217,7 @@ export function openCompose() {
       const show = touched.has(f) && e[f];
       const el = dlg.querySelector(`[data-err="${f}"]`);
       el.hidden = !show;
-      setHTML(el, show ? html`${icon("alert")}<span>${e[f]}</span>` : "");
+      setHTML(el, show ? e[f] : "");
       const input = f === "tags" ? tagInput : form[f];
       if (show) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
     });
@@ -280,7 +256,11 @@ export function openCompose() {
 
   form.addEventListener("input", (e) => { if (e.target.name && e.target.value.length > 2) touched.add(e.target.name); if (e.target.name === "kind") touched.add("url"); paint(); });
   form.addEventListener("focusout", (e) => { if (e.target.name && e.target.value) { touched.add(e.target.name); paint(); } });
-  form.addEventListener("change", (e) => { if (e.target.name === "kind" && form.url.value) touched.add("url"); paint(); });
+  form.addEventListener("change", (e) => {
+    if (e.target.name === "kind") dlg.querySelector("[data-kind-help]").textContent = KINDS[e.target.value].desc;
+    if (e.target.name === "kind" && form.url.value) touched.add("url");
+    paint();
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -298,7 +278,7 @@ export function openCompose() {
     try {
       const post = await api.createPost({ kind: form.kind.value, title: form.title.value.trim(), url: form.url.value.trim() || undefined, body: form.body.value.trim(), tags });
       inst.close();
-      toast("Posted to the community", { detail: post.title, action: { label: "View", run: () => navigate("community", { sort: "new" }) } });
+      toast("Posted", { detail: post.title, action: { label: "View", run: () => navigate("community", { sort: "new" }) } });
       if (location.hash.startsWith("#/community")) {
         if (/sort=new/.test(location.hash)) refreshFeed?.();
         else navigate("community", { sort: "new" }, { replace: true });
@@ -306,12 +286,12 @@ export function openCompose() {
     } catch (err) {
       submitting = false;
       btn.disabled = false;
-      btn.textContent = "Post to community";
-      setHTML(serr, html`${icon("alert")}<div><b>${err.message}</b>${err.hint ? html`<small>${err.hint}</small>` : ""}</div>`);
+      btn.textContent = "Post";
+      setHTML(serr, html`<b>${err.message}</b>${err.hint ? html`<small>${err.hint}</small>` : ""}`);
       serr.hidden = false;
       serr.scrollIntoView({ block: "nearest" });
       const m = /title/i.test(err.message) ? "title" : /body/i.test(err.message) ? "body" : /link|url/i.test(err.message) ? "url" : /tag/i.test(err.message) ? "tags" : null;
-      if (m) { const el = dlg.querySelector(`[data-err="${m}"]`); setHTML(el, html`${icon("alert")}<span>${err.message}</span>`); el.hidden = false; (m === "tags" ? tagInput : form[m]).setAttribute("aria-invalid", "true"); }
+      if (m) { const el = dlg.querySelector(`[data-err="${m}"]`); setHTML(el, err.message); el.hidden = false; (m === "tags" ? tagInput : form[m]).setAttribute("aria-invalid", "true"); }
     }
   });
 

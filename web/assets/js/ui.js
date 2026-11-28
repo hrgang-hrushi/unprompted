@@ -88,7 +88,7 @@ const FOCUSABLE = 'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tab
 const openDialogs = new Set();
 
 /** Close every open dialog (on route change). Focus is left to the router. */
-export function closeAllDialogs() { [...openDialogs].forEach((d) => d.close({ restore: false })); }
+export function closeAllDialogs() { [...openDialogs].forEach((d) => d.close({ restore: false })); openMenuEl?.close(false); }
 
 /** Open a <dialog> modally with a focus trap; restores focus to the opener on close. */
 export function openDialog(dlg, { initialFocus, onClose } = {}) {
@@ -148,6 +148,66 @@ export function makeDialog(className, content, label) {
   return dlg;
 }
 
+// ---------------------------------------------------------------- menus
+let openMenuEl = null;
+/**
+ * A small popup menu anchored to a button. items: { label, icon?, run, checked?, kbd? } |
+ * { sep: true } | { heading } | { note } | { html }. Arrow keys move, Esc closes and
+ * returns focus to the anchor, Tab or a click outside closes.
+ */
+export function openMenu(anchor, items, { label = "Menu", id, head } = {}) {
+  if (openMenuEl) { const same = openMenuEl.anchor === anchor; openMenuEl.close(); if (same) return; }
+  const el = document.createElement("div");
+  el.className = "menu";
+  el.setAttribute("role", "menu");
+  el.setAttribute("aria-label", label);
+  if (id) el.id = id;
+  setHTML(el, html`${head || ""}${items.map((it, i) => it.sep ? html`<div class="menu-sep" role="separator"></div>`
+    : it.heading ? html`<p class="menu-label" role="presentation">${it.heading}</p>`
+    : it.note ? html`<p class="menu-note" role="presentation">${it.note}</p>`
+    : html`<button type="button" class="menu-item" role="${it.checked != null ? "menuitemradio" : "menuitem"}" ${it.checked != null ? html`aria-checked="${it.checked ? "true" : "false"}"` : ""} data-mi="${i}" tabindex="-1">
+        ${it.icon ? icon(it.icon, "i-sm") : ""}<span>${it.label}</span>${it.kbd ? html`<kbd>${it.kbd}</kbd>` : ""}</button>`)}`);
+  // Live inside the banner landmark so it isn't orphaned content (position is fixed anyway).
+  (document.querySelector(".bar") || document.body).append(el);
+  const r = anchor.getBoundingClientRect();
+  const w = el.offsetWidth;
+  el.style.top = `${Math.min(r.bottom + 6, window.innerHeight - el.offsetHeight - 8)}px`;
+  el.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w))}px`;
+  anchor.setAttribute("aria-expanded", "true");
+  const btns = () => [...el.querySelectorAll(".menu-item")];
+  btns()[0]?.focus();
+  function close(restore = true) {
+    if (!el.isConnected) return;
+    el.remove();
+    anchor.setAttribute("aria-expanded", "false");
+    document.removeEventListener("mousedown", outside, true);
+    openMenuEl = null;
+    if (restore && anchor.isConnected) anchor.focus();
+  }
+  const outside = (e) => { if (!el.contains(e.target) && !anchor.contains(e.target)) close(false); };
+  document.addEventListener("mousedown", outside, true);
+  el.addEventListener("keydown", (e) => {
+    const list = btns();
+    const i = list.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); list[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); list[list.length - 1].focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === "Tab") { close(false); }
+  });
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mi]");
+    if (!b) return;
+    const it = items[Number(b.dataset.mi)];
+    close();
+    it.run?.();
+  });
+  openMenuEl = { close, anchor };
+  return openMenuEl;
+}
+export const closeMenu = () => openMenuEl?.close(false);
+
 // ---------------------------------------------------------------- radio groups
 // Every [role=radiogroup] gets roving tabindex (one tab stop) and arrow-key movement.
 function syncRoving(root = document) {
@@ -191,53 +251,45 @@ export function initRadioGroups() {
 
 // ---------------------------------------------------------------- async states
 export function skeletonRows(n = 5) {
-  return html`<div class="res-list" aria-hidden="true">${Array.from({ length: n }, (_, i) => html`
-    <div class="sk-row">
-      <div class="sk sk-box"></div>
-      <div class="sk-lines">
-        <div class="sk sk-line" style="width:${20 + (i * 7) % 18}%"></div>
-        <div class="sk sk-line sk-line--title" style="width:${62 + (i * 13) % 30}%"></div>
-        <div class="sk sk-line" style="width:${70 + (i * 11) % 25}%"></div>
-      </div>
+  return html`<div class="feed" aria-hidden="true">${Array.from({ length: n }, (_, i) => html`
+    <div class="sk-story">
+      <div class="sk sk-title" style="width:${58 + (i * 13) % 32}%"></div>
+      <div class="sk sk-line" style="width:${80 + (i * 7) % 18}%"></div>
+      <div class="sk sk-line" style="width:${26 + (i * 11) % 14}%"></div>
     </div>`)}</div>`;
 }
 
-export function emptyState({ icon: ic = "search", title, body, actions = "" }) {
-  return html`<div class="state" role="status">
-    <div class="state-icon">${icon(ic)}</div>
-    <h2 class="state-title">${title}</h2>
-    ${body ? html`<p class="state-body">${body}</p>` : ""}
-    ${actions ? html`<div class="state-actions">${actions}</div>` : ""}
+/** Empty: a title, one line, at most two plain actions. */
+export function emptyState({ title, body, actions = "" }) {
+  return html`<div class="empty" role="status">
+    <h2 class="empty-title">${title}</h2>
+    ${body ? html`<p class="empty-body">${body}</p>` : ""}
+    ${actions ? html`<div class="empty-actions">${actions}</div>` : ""}
   </div>`;
 }
 
-export function errorState(err, { retryLabel = "Try again" } = {}) {
+/** Error: one quiet line with the server's message and hint, and Retry. */
+export function errorState(err, { retryLabel = "Retry" } = {}) {
   const code = err?.code && err.code !== "INTERNAL" ? err.code : err?.status ? `HTTP ${err.status}` : "";
-  return html`<div class="state state--error" role="alert">
-    <span class="state-erricon">${icon("alert", "i-lg")}</span>
-    <h2 class="state-title">${err?.message || "That didn't load."}</h2>
-    <p class="state-body">${err?.hint || "Check your connection and try again."}</p>
-    <div class="state-actions">
-      <button type="button" class="btn btn--primary" data-retry>${icon("refresh", "i-sm")}${retryLabel}</button>
-    </div>
-    ${code ? html`<p class="state-code">Error code ${code}</p>` : ""}
+  return html`<div class="notice notice--error" role="alert">
+    <b>${err?.message || "That didn't load."}</b>
+    <button type="button" class="textbtn" data-retry>${retryLabel}</button>
+    <span class="muted">${err?.hint || "Check your connection and try again."}</span>
+    ${code ? html`<span class="notice-code">Error code ${code}</span>` : ""}
   </div>`;
 }
 
+/** Offline: the bundled edition is showing. One line. */
 export function offlineBanner(fetchedAt) {
-  return html`<div class="banner banner--offline" role="status">
-    ${icon("offline")}
-    <div class="banner-body">
-      <p class="banner-title">Live sources aren't answering, so you're reading the saved edition.</p>
-      <p class="banner-text">These stories were bundled ${fetchedAt ? html`<time datetime="${fetchedAt}" title="${fullDate(fetchedAt)}">${relTime(fetchedAt)}</time>` : "earlier"}. We'll switch back to live results as soon as they respond.</p>
-    </div>
-    <button type="button" class="btn btn--sm" data-retry>${icon("refresh", "i-sm")}Check again</button>
-  </div>`;
+  return html`<p class="notice" role="status">
+    <span>Live sources aren't responding, so these are saved stories${fetchedAt ? html` from <time datetime="${fetchedAt}" title="${fullDate(fetchedAt)}">${relTime(fetchedAt)}</time>` : ""}.</span>
+    <button type="button" class="textbtn" data-retry>Retry</button>
+  </p>`;
 }
 
 export function warningsList(warnings = []) {
   if (!warnings?.length) return "";
-  return html`<ul class="warnings" aria-label="Source warnings">${warnings.map((w) => html`<li>${icon("alert")}${w}</li>`)}</ul>`;
+  return html`<p class="warnings">${warnings.join(". ")}.</p>`;
 }
 
 /**
