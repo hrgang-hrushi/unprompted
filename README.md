@@ -1,31 +1,136 @@
 # Unprompted — the human layer for AI-built projects
 
-CSC 151 final project: Khadijah Adegbite, Hrushikesh Gangala, Josh Banares Lacara.
+**CSC 151 Java Final Group Project**
 
-A hub for vibe coders: AI news, a developer-focused search across five real sources,
-"Distill" (turns any web page into a clean reading view), a personal Library, and a Community feed.
+**Group members**
+1. Khadijah Adegbite
+2. Hrushikesh Gangala
+3. Josh Banares Lacara
 
-## Run it
+## What it is
 
-Requires Java 17+ (no other installs, no Maven, no npm).
+Unprompted is a hub for "vibe coders" — people who build projects mostly with AI tools — who want
+their projects to be more original, accurate and human-driven. It finds reliable, human-written
+sources (news, docs, tutorials, answers, repositories), cleans them up into a readable format,
+and lets users save and share what they find.
+
+The program is a **Java application**: a Java web server (built only with the JDK) does all the work —
+fetching data from the internet, ranking results, extracting article text, storing the user's data —
+and shows a clean web page in the browser as its interface.
+
+## Major features
+
+| Feature | What it does |
+|---|---|
+| **AI News** | Live AI headlines from Hacker News and DEV Community, with topic filters (Models, Agents, Tools, Research, Policy). |
+| **Online Data Collection ("Distill")** | Paste any web page URL; the program downloads it, strips the clutter, and shows a clean reading view with key points, an outline and code blocks. |
+| **Developer search engine** | One search across Hacker News, DEV, GitHub, Stack Overflow and a curated list of official docs. Results are de-duplicated, ranked, and can be filtered by type (tutorial, docs, discussion, repository, news). |
+| **Library (resource organization)** | Save any result, organize it into collections, add notes, and track To read / Reading / Done. Saved to a file, so it survives restarts. |
+| **Community sharing** | Post resources, discoveries and improvements, tag them, and upvote other people's posts. |
+
+Everything keeps working without internet: the program falls back to bundled sample content and says so.
+
+## Java concepts implemented
+
+| Concept | Where (all under `src/com/unprompted/`) |
+|---|---|
+| **Classes and objects** (constructors, encapsulation) | `model/` — `Resource`, `User`, `SavedResource`, `CommunityPost`. Private fields, constructors, getters/setters, validation (e.g. `User.setHandle`). |
+| **Exception handling** (try/catch) | `exception/` — custom hierarchy rooted at `UnpromptedException` (`SourceUnavailableException`, `InvalidInputException`, `NotFoundException`, `DuplicateResourceException`, `ContentExtractionException`). Thrown by services, caught in `service/SearchService`, `service/NewsService` and `web/WebServer`, which turn them into friendly messages. One failing website never crashes the app. |
+| **Inheritance and polymorphism** | Abstract class `model/Resource` with subclasses `NewsArticle`, `Tutorial`, `Documentation`, `Discussion`, `Repository`; each overrides `getType()`, `getTypeLabel()` and `describeMeta()`, and all are processed through the same `Resource` methods. |
+| **Abstract classes and interfaces** | `Resource` (abstract class) and the `source/ContentSource` interface, implemented by `HackerNewsSource`, `DevToSource`, `GitHubSource`, `StackOverflowSource`, `DocsSource`. |
+| **Collections (ArrayList)** | `ArrayList<Resource>` for news and search results, `ArrayList<SavedResource>` for the library, `ArrayList<CommunityPost>` for posts; `HashMap`/`LinkedHashMap` for counts and caches. |
+| **File input/output** | `util/JsonStore` reads and writes the user's library, posts and profile as JSON files in `data/`; `web/StaticFileHandler` serves the interface files. |
+
+A detailed map with exact classes and methods is in [`docs/CONCEPTS.md`](docs/CONCEPTS.md), and a
+walkthrough of the whole codebase is in [`docs/STUDY_GUIDE.md`](docs/STUDY_GUIDE.md).
+
+## Requirements
+
+* **A JDK, version 11 or newer** (check with `javac -version`). Nothing else: no Maven, no Gradle,
+  no downloads, no libraries.
+* **A web browser** (Chrome, Edge, Firefox or Safari).
+* **Internet access is optional.** With it you get live data; without it the program shows sample data.
+* Port **8080** must be free (or choose another, see below).
+
+## How to compile and run
+
+### Option 1 — the helper script
+
+**macOS / Linux** (in Terminal, from the project folder):
 
 ```bash
-./run.sh          # macOS / Linux
-run.bat           # Windows
+./run.sh
 ```
 
-Then open http://localhost:8080 (set `PORT=9000` to change it). Run the tests with `./run.sh test`.
-No internet? The app falls back to bundled sample content and says so.
-Add `?mock=1` to the URL for fixed demo data.
+(If you get "permission denied", run `chmod +x run.sh` first.)
 
-## Where to look
+**Windows** (in Command Prompt, from the project folder):
 
-| Doc | What it is |
-|---|---|
-| `docs/PROPOSAL.md` | The proposal with the title filled in |
-| `docs/CONCEPTS.md` | Maps each required Java concept to the exact classes/methods, plus a demo script |
-| `docs/CONTRACT.md` | Backend ↔ frontend API contract |
-| `docs/DESIGN.md` | Design system, accessibility notes |
-| `docs/screenshots/` | Screens in light/dark, desktop/mobile |
+```bat
+run.bat
+```
 
-Java code is in `src/com/unprompted/` (model, exception, source, service, util, web); the UI is plain HTML/CSS/JS in `web/`.
+### Option 2 — plain Java commands (works anywhere)
+
+**macOS / Linux:**
+
+```bash
+find src -name '*.java' > sources.txt
+mkdir -p out
+javac -encoding UTF-8 -d out @sources.txt
+java -cp out com.unprompted.App
+```
+
+**Windows (Command Prompt):**
+
+```bat
+dir /s /b src\*.java > sources.txt
+mkdir out
+javac -encoding UTF-8 -d out @sources.txt
+java -cp out com.unprompted.App
+```
+
+### Then open the app
+
+The program prints `http://localhost:8080` when it is ready. Open that address in your browser.
+Press `Ctrl+C` in the terminal to stop it.
+
+* To use a different port: `PORT=9000 ./run.sh` (macOS/Linux) or `set PORT=9000` then `run.bat` (Windows).
+* Add `?mock=1` to the address (`http://localhost:8080/?mock=1`) to see fixed demo data instead of live data.
+* The program creates a `data/` folder on first run to store the library, posts and profile.
+  Delete that folder to reset everything.
+
+## Running the automated tests
+
+```bash
+./run.sh test        # macOS / Linux
+run.bat test         # Windows
+```
+
+You should see `45 passed, 0 failed`.
+
+## Quick tour for a first-time user
+
+1. **News** (home): headlines load automatically. Try a topic tab.
+2. **Search**: type `java arraylist` and press Enter. Notice the type tabs (Discussion, Docs, Repository…).
+3. Hover a result and use the **⋯ menu** to **Save** it or **Distill** it into a clean reading view.
+4. **Library**: your saved items; click the status word to cycle To read → Reading → Done.
+5. **Community**: click **+ Share** to post something, and upvote a post.
+6. Press `Ctrl+K` (or `⌘K`) for the command palette.
+
+## Project layout
+
+```
+src/com/unprompted/   Java source (model, exception, source, service, util, web)
+test/TestRunner.java  automated tests (plain Java, no JUnit)
+web/                  the browser interface (HTML, CSS, JavaScript)
+seed/                 bundled sample content used when offline
+docs/                 proposal, concept map, study guide, API contract, design notes, screenshots
+run.sh, run.bat       build-and-run scripts
+```
+
+## How we built it
+
+We planned the project and decided what to build, then used AI tools (Claude) for much of the
+implementation, testing and review. We tested the result ourselves and are responsible for it; see
+`docs/STUDY_GUIDE.md` for how the code works and `docs/CONCEPTS.md` for where each Java concept lives.
