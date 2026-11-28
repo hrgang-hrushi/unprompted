@@ -16,13 +16,13 @@ Everything below was checked against the working tree after the latest commit (`
 
 ## 1. The 60-second story
 
-**What it does.** Unprompted helps people who build with AI ("vibe coders") find human-written sources: AI **News**, **Search** across five sources, **Distill** (paste a link, get a clean reading view), a personal **Library**, and a **Community** board. News and search results are cards with a cover image and the site's icon.
+**What it does.** Unprompted helps people who build with AI ("vibe coders") find human-written sources: AI **News**, **Search** across five sources, **Distill** (paste a link, get a clean reading view), a personal **Library**, and a **Community** board. News, search and library rows show a cover thumbnail (a tinted tile with the site's initial when the picture is missing).
 
 **How it is built.** A Java program (JDK only) is a small web server. The browser shows HTML/CSS/JavaScript from `web/`. A click makes the JavaScript send an HTTP request to the server; Java does the work and replies with **JSON** (text that describes data, like `{"count":3}`); the JavaScript draws it.
 
-**What you see.** One calm column. The top bar has four text tabs (**News**, **Search**, **Library**, **Community**), a search icon that opens the **⌘K / Ctrl+K palette**, and an avatar menu (Profile, keyboard shortcuts, theme). There is no sidebar, no dashboard and no Distill tab: you reach Distill by pasting a link into Search, from the palette, or from a card's **⋯ menu** ("Read a clean version"). Details are in `docs/DESIGN.md`.
+**What you see.** On screens wider than 960 px a left sidebar lists **Today, AI News, Search, Distill, Library** (with a count of saved items), **Community** and **Profile**, and a **Sources** panel under it shows whether Hacker News, DEV Community, GitHub, Stack Overflow and Official Docs are up. The top bar has a search field (press `/` to focus it), a **Commands** button (the **⌘K / Ctrl+K palette**), a theme toggle and a round avatar (your initials) that links to Profile. On a phone the sidebar is replaced by a compact top bar (with a Distill button) and a bottom tab bar (Today, News, Search, Library, Community). Today is the home page: greeting, a big search box, **Top AI stories**, and **Your library** and **Community pulse** cards. A yellow highlighter is the only accent colour. Distill has its own page (paste a link there), and every news, search and library row also has a **Distill** button. Details are in `docs/DESIGN.md`.
 
-**One real request: you type `java` in Search and press Enter.**
+**One real request: you type `java` in the Search page's big field (or the top bar's search field) and press Enter.**
 
 ```
  BROWSER  (web/assets/js/views/search.js -> api.js)
@@ -60,7 +60,7 @@ The same trip with file and line:
 6. `addWithoutDuplicates()` (`SearchService.java:269`) uses `ArrayList.contains()`, which calls `Resource.equals()` (same normalised URL = same item).
 7. `sortResults()` (`:305`) sorts with a lambda. `search()` counts types, then calls `pageMeta.enrich(news, newsInTop12, 1500)` (`:161`): `PageMetaService` looks for a cover picture for the news items, but waits at most 1.5 seconds (section 3b). Then it calls `resource.toJson()` (`:165`) for up to 60 items, and `sendJson()` (`WebServer.java:198`) writes status 200.
 
-The News tab follows the same shape: `NewsService.getNews()` (`NewsService.java:84`) merges Hacker News and DEV, then calls `pageMeta.enrich(chosen, ENRICH_COUNT, ENRICH_BUDGET_MILLIS)` (`:135`, 12 stories, 2.5 s). When the app starts, `App.warmUpNews()` (`App.java:113`) already did that once on a background thread, so the first visit is usually fast.
+The AI News page (and the Top AI stories list on Today) follows the same shape: `NewsService.getNews()` (`NewsService.java:84`) merges Hacker News and DEV, then calls `pageMeta.enrich(chosen, ENRICH_COUNT, ENRICH_BUDGET_MILLIS)` (`:135`, 12 stories, 2.5 s). When the app starts, `App.warmUpNews()` (`App.java:113`) already did that once on a background thread, so the first visit is usually fast.
 
 If something throws, `handleApi()` catches it (section 3b) and the browser gets an error JSON instead, such as `{"error":{"code":"INVALID_INPUT","message":"Type something to search for.","hint":"..."}}` (that is a real response from the server for an empty search).
 
@@ -99,7 +99,7 @@ About 6,300 lines of Java (`src/`), a 504-line test file, and about 3,350 lines 
 
 Other folders: `test/TestRunner.java` (50 checks, no JUnit), `seed/` (fallback content), `data/` (your saved data, created on first run, git-ignored), `docs/` (CONTRACT = the API, CONCEPTS = concept map).
 
-**`web/`** (plain JavaScript modules): `index.html` loads `assets/js/main.js`; `router.js` maps `#/search`, `#/library`... to files in `views/`; `api.js` is the only file that talks to Java; `cards.js` draws one result card (cover image, favicon, the ⋯ menu); `ui.js` has menus, dialogs, toasts and error states; `palette.js` is the ⌘K palette; `shortcuts.js` the keyboard shortcuts; `store.js` is tiny shared state; `mock.js` is fake data used when the server is unreachable or the URL has `?mock=1`.
+**`web/`** (plain JavaScript modules): `index.html` holds the shell (sidebar, top bar, bottom tab bar) and loads `assets/js/main.js`; `router.js` maps `#/` (Today), `#/news`, `#/search`, `#/distill`, `#/library`, `#/community`, `#/profile` to files in `views/` (`today.js`, `news.js`, `search.js`, `distill.js`, `library.js`, `community.js`, `profile.js`); `api.js` is the only file that talks to Java; `cards.js` draws one result row (thumbnail or tinted initial tile, Save and Distill buttons) and the Save logic; `ui.js` has dialogs, toasts, banners and error states; `palette.js` is the ⌘K / Ctrl+K palette; `shortcuts.js` the keyboard shortcuts (`/`, `?`, `g` then a letter); `theme.js` the light/dark/system theme; `store.js` is tiny shared state; `mock.js` is fake data used when the server is unreachable or the URL has `?mock=1`.
 
 ---
 
@@ -397,7 +397,7 @@ Notice: thread pools and `Future.get(timeout)` (both `SearchService` and `PageMe
 1. *GitHub is down. What happens?* `Http.getJson` throws `SourceUnavailableException`; `GitHubSource.search` returns its older cached answer if it has one, else rethrows; `gather()` catches it as `ExecutionException`, adds a warning, marks GitHub "down" in `HealthService`, and the other sources still answer. Only if all four online sources fail does `offline` become true and `seed/search.json` get used.
 2. *How does Distill stop someone fetching `http://localhost:8080/api/library`?* `SafeFetcher.checkUrl` (`SafeFetcher.java:156`) refuses `localhost`-like names, then looks up *every* IP of the host (`InetAddress.getAllByName`, `:188`) and refuses any private one via `isPrivateAddress`. Redirects are followed manually (`Redirect.NEVER`, `:47`) and each hop is checked again (`:131`). `DistillService.checkUrl` just forwards to it.
 3. *Why does `LibraryService.add` call `items.remove(saved)` in a catch block?* If `persist()` fails (disk error), the item is in memory but not on disk; removing it keeps both the same (`LibraryService.java:120-125`).
-4. *A news site is slow. Does the News tab wait for its picture?* Only up to the budget (2.5 s for News, 1.5 s for Search). `enrich()` calls `future.get(left, MILLISECONDS)`; on `TimeoutException` it moves on, the download keeps running in the pool, and `remember()` caches the answer for the next request.
+4. *A news site is slow. Does the AI News page wait for its picture?* Only up to the budget (2.5 s for News, 1.5 s for Search). `enrich()` calls `future.get(left, MILLISECONDS)`; on `TimeoutException` it moves on, the download keeps running in the pool, and `remember()` caches the answer for the next request.
 5. *Can `PageMetaService.lookup` ever throw to its caller?* No: it catches `UnpromptedException` and `RuntimeException` and returns `PageMeta.empty()`. The test "PageMeta: unsafe or unreachable URLs give an empty answer, never an exception" checks it.
 
 ### Tour C: the web layer and front end
@@ -406,9 +406,9 @@ Notice: thread pools and `Future.get(timeout)` (both `SearchService` and `PageMe
 2. One handler, `SearchHandler.java` (24 lines), then `LibraryHandler.java`.
 3. `web/StaticFileHandler.java` (`handle`).
 4. `App.registerRoutes` (`App.java:127-152`): see all 14 routes and the `::` method references. Then `App.main` and `warmUpNews` (`:113`): the server starts first, then a daemon thread warms the news cache.
-5. Front end, high level: `web/index.html` (loads `main.js`), `assets/js/main.js` (`boot`, the avatar menu), `api.js` (`init`, `send`, the `api` object), `router.js` (`ROUTES`, `onHash`), `cards.js` (`resourceCard`, `saveResource`, the ⋯ menu), `palette.js` (⌘K), and `views/search.js` / `views/news.js`.
+5. Front end, high level: `web/index.html` (loads `main.js`), `assets/js/main.js` (`boot`, `buildNav`, the Sources panel), `api.js` (`init`, `send`, the `api` object), `router.js` (`ROUTES`, `onHash`), `cards.js` (`resourceCard`, `saveResource`, `thumb`), `palette.js` (⌘K), and `views/search.js` / `views/news.js` (and `views/distill.js` for the reader).
 
-Notice: `Route.match` splits `/api/library/{id}` into parts; writes must be `Content-Type: application/json` or get 415; the `html` template tag in `util.js` escapes every inserted value (XSS protection); `api.js` falls back to `mock.js` if `/api/health` does not answer; `saveResource` (`cards.js:140`) ignores a second click while a save is in flight (`:143`); a card image that fails to load is removed so a generated tile shows instead.
+Notice: `Route.match` splits `/api/library/{id}` into parts; writes must be `Content-Type: application/json` or get 415; the `html` template tag in `util.js` escapes every inserted value (XSS protection); `api.js` falls back to `mock.js` if `/api/health` does not answer; `saveResource` (`cards.js:150`) ignores a second click while a save is in flight (`:153`); a card image that fails to load is removed so the tinted initial tile underneath shows instead.
 
 **Check yourself**
 
@@ -580,7 +580,7 @@ and in `App.registerRoutes` after the library POST: `server.route("GET", "/api/l
 } else if (sort.equals("title")) {
     results.sort((a, b) -> a.getTitle().compareToIgnoreCase(b.getTitle())); // A to Z
 ```
-Check: `sortResults(ranked, "title", ...)` in `dedupeAndRanking()` and assert order; or `curl "localhost:8080/api/search?q=java&sort=title"` returns titles A to Z. (The UI's "Sort:" select is built from `SORTS` in `views/search.js` (`:11`); it would need one more entry to show it. Result with the check added: 51 passed.)
+Check: `sortResults(ranked, "title", ...)` in `dedupeAndRanking()` and assert order; or `curl "localhost:8080/api/search?q=java&sort=title"` returns titles A to Z. (The Search page's **Sort** control (Best match / Newest / Most popular) is built from `SORTS` in `views/search.js` (`:13`); it would need one more entry to show it. Result with the check added: 51 passed.)
 
 *Bonus (one line):* `NewsService` static block (`NewsService.java:37`): `TOPICS.put("security", words("security vulnerability exploit breach cve malware"));` makes `/api/news?topic=security` valid (200 instead of 400). The error hint text there is hard-coded and would still not list it.
 
@@ -600,21 +600,21 @@ Handy: `curl -s localhost:8080/api/health`; Ctrl+C stops the app; delete `data/`
 
 ### Eleven manual scenarios (record the result in the table)
 
-UI map: the top bar has the tabs **News / Search / Library / Community**, a search icon (or ⌘K / Ctrl+K) for the palette, and the **avatar** menu (top right) for Profile, shortcuts and theme. On a card, hover (or Tab to it) to see the Save and "Read a clean version" buttons; on a phone, or from the card's **⋯** menu, you get Save to Library, Read a clean version and Open original.
+UI map: the left sidebar has **Today, AI News, Search, Distill, Library, Community** and **Profile** (on a phone: a bottom tab bar with Today, News, Search, Library, Community, a Distill button in the top bar, and the avatar for Profile). The top bar has a search field, a **Commands** button (or ⌘K / Ctrl+K) for the palette, a theme toggle and the avatar (your initials), which opens Profile. Each news, search and library row has a **Save** button (it becomes **Saved**) and a **Distill** button; the Distill page itself has a field for pasting a link. Library rows show status, collection and a note; the status, move-to-collection and delete controls appear on hover or focus (on a phone, behind the row's **⋯** button). Single-key shortcuts: `/` focuses search, `?` lists shortcuts, `g` then `t / n / s / d / l / c / p` jumps to a page.
 
 | # | Steps | Expected |
 |---|---|---|
-| 1 | Open the **Search** tab, search `java` | Cards from several sources, each with the site's icon and a coloured type chip; the type tabs (All, News, ...) show counts; docs entries near the top; no warnings if online. |
+| 1 | Open **Search** in the sidebar, search `java` | Result cards from several sources, each with its own type label and footer facts; news and tutorial rows have a cover thumbnail (or a tinted initial tile); the type tabs (All, Tutorials, Docs, Discussions, Repos, News) show counts; the Sort control offers Best match / Newest / Most popular; docs entries near the top; no warnings if online. |
 | 2 | `curl "localhost:8080/api/search"` (in the page, pressing Enter on an empty box only puts the cursor back in the field) | 400 "Type something to search for." with a hint; no crash. |
-| 3 | Turn Wi-Fi off, search and open the **News** tab | A one-line notice ("Live sources aren't responding, so these are saved stories..." with Retry), sample cards from `seed/`; Docs source still works. Turn Wi-Fi on, search a *new* word (or press Retry): live again. |
-| 4 | Paste `https://en.wikipedia.org/wiki/Java_(programming_language)` into the Search box and press Enter (or ⌘K, paste, choose "Distill ..."; or a card's **⋯** menu, "Read a clean version") | The Distill page opens: title "Java (programming language)", site "Wikipedia", a green Key points panel, an "On this page" outline, reading minutes (about 17). |
-| 5 | Distill `http://localhost:8080`, then `http://192.168.1.1`, then a link to a PDF (same way as scenario 4) | First two: an error card saying "Links to this computer or a private network can't be distilled." PDF: "That link is a PDF, not a web page." The same from the command line: `curl -X POST -H 'Content-Type: application/json' -d '{"url":"http://localhost:8080"}' localhost:8080/api/distill`. |
-| 6 | Save a result with the bookmark button (or **⋯**, Save to Library); double-click it fast; open the **Library** tab | One item only. Saving the same link later: "Already in your Library" (HTTP 409). |
-| 7 | Save an item, then on its card in Library use the **⋯** menu to change its collection and add a note; stop the app (Ctrl+C), start again | Item, collection, note still there; see `data/library.json`. |
+| 3 | Turn Wi-Fi off, search and open **AI News** | A banner ("Live sources aren't answering, so you're reading the saved edition." with a **Check again** button), sample stories from `seed/`; the Sources panel in the sidebar marks the failed sources Down; Docs source still works. Turn Wi-Fi on, search a *new* word (or press **Check again**): live again. |
+| 4 | Open **Distill** in the sidebar, paste `https://en.wikipedia.org/wiki/Java_(programming_language)` and press Enter or click **Distill** (pasting a link starts it on its own; or press ⌘K / Ctrl+K, paste, choose "Distill ..."; or click the **Distill** button on any news or search row) | The Distill page opens: title "Java (programming language)", site "Wikipedia", a Key points panel with highlighter bullets, an "On this page" outline, reading minutes (about 17). |
+| 5 | Distill `http://localhost:8080`, then `http://192.168.1.1`, then a link to a PDF (same way as scenario 4) | First two: an error panel saying "Links to this computer or a private network can't be distilled." PDF: "That link is a PDF, not a web page." The same from the command line: `curl -X POST -H 'Content-Type: application/json' -d '{"url":"http://localhost:8080"}' localhost:8080/api/distill`. |
+| 6 | Click **Save** on a result (the button turns into **Saved**, and an Undo toast appears); double-click it fast; open **Library** in the sidebar | One item only. Saving the same link later from another page: "Already in your library" with a View action (HTTP 409). |
+| 7 | Save an item, then in **Library** use the move-to-collection select on its row (hover it) and **Add a note** (or the **New collection** button in the left collections list); stop the app (Ctrl+C), start again | Item, collection, note still there; see `data/library.json`. |
 | 8 | Stop the app; put `{not json` into `data/library.json`; start | App starts; Library empty; `data/library.json.broken` exists; console shows a `[store]` line. |
-| 9 | Avatar menu (top right), **Profile**: handle `Bad Handle!`, then `ab`, then `maya_builds` | A friendly error for each of the first two (the first suggests `bad_handle`); the third saves and survives restart. |
-| 10 | **Community** tab, **Share**: post with a 3-letter title; then a valid post; up-vote it twice; reload | Title error "must be 4–120 characters"; post appears; vote goes +1 then back; state kept after reload. |
-| 11 | Start the app and, within a few seconds, open the **News** tab and note how many stories show a cover picture; wait 10 seconds and press Refresh (or `curl -s localhost:8080/api/news` twice and count non-null `"image"` values) | The first answer has fewer pictures; the later one has more (we saw 8 of 30, then 20 of 30; it depends on the network). No error appears either way. With Wi-Fi off there are no pictures, and also no delay. |
+| 9 | Click the avatar (top right) or **Profile** in the sidebar; under **You**, change the handle to `Bad Handle!`, then `ab`, then `maya_builds` | A friendly inline error for each of the first two (the page checks as you type; the server's message can suggest `bad_handle`); the third enables **Save changes**, saves and survives restart. |
+| 10 | **Community** in the sidebar, **Share a find**: post with a 3-letter title; then a valid post; up-vote it twice (arrow button in the post's left column); reload | Title error "must be 4–120 characters"; **Post to community** adds it (the list switches to New); the vote goes +1 then back; state kept after reload. |
+| 11 | Start the app and, within a few seconds, open **AI News** and note how many rows show a cover picture; wait 10 seconds and click **Refresh** (or `curl -s localhost:8080/api/news` twice and count non-null `"image"` values) | The first answer has fewer pictures; the later one has more (we saw 8 of 30, then 20 of 30; it depends on the network). No error appears either way. With Wi-Fi off there are no pictures, and also no delay. |
 
 Extra: start the app twice ("Port 8080 is already in use"); `curl -H "Host: evil.com" localhost:8080/api/health` gives 403 ("This app only answers requests made to localhost."); `/api/nope` gives a 404 JSON error.
 

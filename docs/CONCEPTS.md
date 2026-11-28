@@ -40,7 +40,7 @@ All paths below are under `src/com/unprompted/` unless they start with `test/`.
 |---|---|
 | `model/Resource.java` (abstract) | You can't create a plain `Resource`. It declares `getType()`, `getTypeLabel()` and `describeMeta()` as **abstract**. |
 | `model/NewsArticle`, `Tutorial`, `Documentation`, `Discussion`, `Repository` | Five subclasses `extend Resource`. Each adds its own fields (comments, reading time, framework, answers, stars) and `@Override`s the three abstract methods. |
-| `model/Resource.java`: `toJson()` | The template method. It is written once, but its calls to `getType()` and `describeMeta()` run the subclass's version, so each kind produces a different `meta` object. In the UI every result uses the same card, but each type fills the card footer with its own facts and a tinted type chip (points and comments, reading time and level, framework and "Official", answered and answer count, language, stars and forks). That footer is where this polymorphism is visible. |
+| `model/Resource.java`: `toJson()` | The template method. It is written once, but its calls to `getType()` and `describeMeta()` run the subclass's version, so each kind produces a different `meta` object. In the UI every result uses the same card, but each type fills the card with its own left column, kicker label and footer facts (points and comments, reading time and level, framework and "Official", answered and answer count, language, stars and forks). News and tutorial rows also get a cover thumbnail, or a tinted tile with the site's initial when the picture is missing. That left column and footer are where this polymorphism is visible. |
 | `model/Resource.java`: `fromJson()` | The return type is `Resource`, but the object it returns is a `Tutorial`, `Repository`, ..., chosen from the `"type"` field. |
 | `model/Resource.java`: `equals()` / `hashCode()` | Overrides `Object`'s methods so that two resources linking to the same page count as equal. `ArrayList.contains()` relies on this for dedupe and duplicate detection. |
 | `service/SearchService.java`: `relevance()` | `instanceof Documentation` checks the real class at run time to give official docs a ranking boost. |
@@ -85,4 +85,4 @@ All paths below are under `src/com/unprompted/` unless they start with `test/`.
 ```
 
 Turn off Wi-Fi and search again to show the exception handling: the page still works, and
-it shows the "offline" banner and the warnings for each source.
+it shows the "saved edition" offline banner (with a **Check again** button), the warnings for each source, and the Sources panel in the sidebar marks them Down.
