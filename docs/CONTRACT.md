@@ -12,9 +12,9 @@ are built against. Do not change it without updating both sides.
 
 ## Stack (fixed)
 
-- **Java 17+, standard JDK only. No Maven/Gradle, no external jars.** HTTP server is
+- **Java 11+, standard JDK only. No Maven/Gradle, no external jars.** HTTP server is
   `com.sun.net.httpserver.HttpServer`; outbound calls use `java.net.http.HttpClient`.
-- Compile with `javac --release 17`. Run scripts: `run.sh` (macOS/Linux) and `run.bat` (Windows).
+- Compile with `javac --release 11`. Run scripts: `run.sh` (macOS/Linux) and `run.bat` (Windows).
   App listens on `http://localhost:8080` (override with env `PORT`), and prints the URL.
 - Frontend: **plain HTML + CSS + vanilla JS (ES modules), no build step, no npm.** Lives in
   `web/` and is served by the Java server as static files. Fonts are self-hosted in

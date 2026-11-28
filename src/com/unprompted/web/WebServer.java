@@ -199,9 +199,7 @@ public class WebServer {
         byte[] bytes = Json.write(body).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         exchange.getResponseHeaders().set("Cache-Control", "no-store");
-        if (exchange.getRequestMethod().equals("GET")) {
-            exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
-        }
+        // No CORS header on purpose: only our own pages (same origin) may read these answers.
         exchange.sendResponseHeaders(status, bytes.length);
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(bytes);
