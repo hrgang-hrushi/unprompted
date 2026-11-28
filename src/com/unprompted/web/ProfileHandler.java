@@ -32,7 +32,7 @@ public class ProfileHandler {
         Map<String, Object> body = request.jsonBody();
         String oldHandle = users.getUser().getHandle();
         // Check the handle isn't someone else's before changing anything.
-        community.checkHandleAvailable(Json.getString(body, "handle", oldHandle).trim(), oldHandle);
+        community.checkHandleAvailable(Json.requireString(body, "handle", oldHandle).trim(), oldHandle);
         String oldName = users.getUser().getName();
         User updated = users.update(body);
         try {

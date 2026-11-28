@@ -1,6 +1,27 @@
 // Hash router with View Transitions. Routes: #/, #/news, #/search?q=, #/distill?url=,
 // #/library, #/community, #/profile.
-import { $, $$, prefersReducedMotion } from "./util.js";
+import { $, $$, prefersReducedMotion, html, icon, setHTML } from "./util.js";
+import { closeAllDialogs, errorState } from "./ui.js";
+
+// Shown for unknown hashes (#/nonexistent).
+const NotFound = {
+  mount(root) {
+    setHTML(root, html`<div class="state notfound" role="status">
+      <div class="state-icon">${icon("search")}</div>
+      <h1 class="state-title">There's no page at this address</h1>
+      <p class="state-body">The link may be old or mistyped. Here's where things live:</p>
+      <ul class="notfound-links">${ROUTES.map((r) => html`<li><a class="chip" href="${hrefFor(r.path)}">${icon(r.icon, "i-sm")}${r.label}</a></li>`)}</ul>
+    </div>`);
+  },
+};
+
+// Shown when a view's code can't be loaded (server stopped, network dropped).
+const loadFailed = (route) => ({
+  mount(root) {
+    setHTML(root, errorState({ code: "NETWORK", message: `Couldn't load ${route.label}.`, hint: "The Unprompted server may have stopped, or your connection dropped. Check that run.sh is still running, then try again." }));
+    root.querySelector("[data-retry]")?.addEventListener("click", () => { current = null; onHash(); });
+  },
+});
 
 export const ROUTES = [
   { path: "", label: "Today", icon: "today", key: "t", load: () => import("./views/today.js") },
@@ -38,17 +59,24 @@ let seq = 0;
 
 async function onHash() {
   const { path, params } = parseHash();
-  const route = ROUTES.find((r) => r.path === path) || ROUTES[0];
+  const known = ROUTES.find((r) => r.path === path);
+  const route = known || { path: "__404", label: "Not found" };
   const my = ++seq;
+  closeAllDialogs();
+  document.querySelector(".popover")?.remove();
 
   // Same route, new params → let the view update in place (no transition).
   if (current && current.path === route.path && current.instance?.update) {
     current.instance.update(params);
     return;
   }
-  const mod = await route.load();
+  let view;
+  if (!known) view = NotFound;
+  else {
+    try { view = (await route.load()).default; }
+    catch (err) { console.warn("[unprompted] route load failed", err); view = loadFailed(route); }
+  }
   if (my !== seq) return;
-  const view = mod.default;
   const container = $("[data-view]");
 
   const swap = () => {
@@ -61,7 +89,7 @@ async function onHash() {
     host.className = "view-host";
     container.append(host);
     const instance = view.mount(host, params, ctx) || {};
-    current = { path: route.path, instance };
+    current = { path: view === NotFound || !known ? "__none" : route.path, instance };
     markNav(route.path);
   };
 
@@ -83,6 +111,7 @@ function markNav(path) {
     if (a.dataset.route === path) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  document.body.dataset.route = path;
   const av = $("[data-avatar]");
   if (av) path === "profile" ? av.setAttribute("aria-current", "page") : av.removeAttribute("aria-current");
 }

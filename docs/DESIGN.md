@@ -43,7 +43,7 @@ OS unless the user chose a theme (`data-theme` on `<html>`, set before first pai
 | Ink 3 | `--ink-3` | `#626879` | `#8e93a2` | Meta text (≥ 4.5:1 on canvas in both themes) |
 | Rule | `--rule` / `--rule-strong` | `#e0e2dc` / `#c9ccc4` | `#2a2e38` / `#3a3f4b` | Hairlines, control borders |
 | **Mark** | `--mark` | `#ffe15a` | `#f2d64b` | The one accent. Text on it is always `--mark-ink` |
-| Mark soft | `--mark-soft` | `#fff3b0` | `#3b3420` | Saved state and selected options |
+| Mark soft | `--mark-soft` | `#fff3b0` | `color-mix(mark 16%, surface)` | Saved state and selected options, always with a 1px mark-40% inset hairline so it never looks muddy |
 | Focus | `--focus` | ink | mark | 2px outline, plus a mark halo in light mode |
 | OK / Warn / Bad | `--ok` `--warn` `--bad` (+ `-soft`) | green / amber / red | lifted for dark | Answered, offline, errors |
 
@@ -121,15 +121,37 @@ capped at 10 rows. All motion is removed under `prefers-reduced-motion`.
 | Sidebar nav | Icon, label and a `g x` hint on hover. The active item gets a highlighter swipe. Library shows its count. |
 | Top search, big field | `/` focuses it. Ink border with an offset shadow. The Search page adds a suggestion combobox. |
 | Resource card | One grid, five variants. **News:** points as the glyph, plus domain, comments and author. **Tutorial:** level pips and a reading-time bar. **Documentation:** framework badge, Official seal and URL path; it never shows a score or date. **Discussion:** answer-count box, green with a check when answered. **Repository:** `owner/name` in mono, language dot, stars and forks. |
-| Save action | Optimistic, with a spring pop and an Undo toast. A 409 shows "Already in your library" with a View action. |
+| Save action | Optimistic, with a spring pop and an Undo toast. Fixed-width column so Save/Saved never shifts the row. Ignores clicks while a request is pending. A 409 shows "Already in your library" with a View action. |
 | Chips / Segmented / Tabs | Filters use chips. Mutually exclusive settings use a segmented control (`role=radiogroup`). Search types use tabs with count badges, and the selected count is highlighted. |
-| States | A skeleton that matches the final layout, an empty state (icon tile, title, guidance, action), an error state (`error.message` + `error.hint` + Retry + code), an offline banner and subtle per-source warnings. |
-| Toasts | Ink pills at the bottom right (above the tab bar on mobile). Max 3. They pause on hover or focus, have one action, and use `aria-live`. |
+| States | A skeleton that matches the final layout, an empty state (mark icon tile, title, guidance, action), an error state (max 640px wide, a plain red stroke icon, `error.message` + `error.hint` + Retry, the code as small muted mono on its own line), an offline banner and subtle per-source warnings. Unknown routes get a Not found view with links. If a view's code can't load, a NETWORK error with Retry is shown. |
+| Toasts | Ink pills at the bottom right (above the tab bar on mobile). Max 3, each with `role=status` (or `alert` for errors). Toasts with an action stay at least 10s and pause on hover or focus. ⌘Z / Ctrl+Z runs the latest Undo, and focus returns to the control that triggered it. |
 | Dialogs | Native `<dialog>` with a focus trap and focus restored on close. Becomes a bottom sheet under 640px. |
-| Command palette | ⌘K / Ctrl+K. Grouped results: suggested, go to, actions, recent searches and demo controls. Combobox with `aria-activedescendant`. |
+| Command palette | ⌘K / Ctrl+K. Grouped results: suggested, go to, actions, recent searches and demo controls. Fuzzy ranking: label prefix, then word start, then substring, then keyword, then subsequence. A strong command match ranks above "Search for …". Combobox with `aria-activedescendant`, and the list is out of the tab order. |
 | Reader | Serif title and italic dek, a key-points callout with highlighter bullets, a sticky outline with scroll-spy, code blocks with a language label and Copy, and a links grid. |
-| Library row | A resource card with a status segmented control, a "Move to" select, delete with undo, and an inline note shown as a highlighted serif annotation. |
-| Community post | A vote column (optimistic toggle with a highlighter fill), a kind badge, tags as filter buttons, and the author's avatar tint taken from their handle. |
+| Library row | A resource card plus a quiet meta line (status dot and label, collection, saved time) and the note, a highlighted serif annotation that is always visible. On desktop, the row controls (status, move, delete) fade in on hover or `:focus-within` and stay in the tab order. On narrow screens they move into a "⋯" bottom sheet. Delete moves focus to the next row. Undo restores the item exactly (status, note, collection, savedAt). |
+| Community post | A vote column (optimistic toggle; the highlighter fill is the only colour), a kind badge in ink-on-sunken with an icon, tags as filter buttons, and the author's avatar tint taken from their handle. |
+
+## Signature moments
+
+- **Highlighter swipe under titles.** Saving an item or upvoting a post draws a thin mark
+  swipe under its title (`background-size` 0 → 100%, spring ease). Undo wipes it back. Inside
+  the Library everything is saved, so the swipe is switched off there.
+- **Key points.** When a distilled page opens, each key point gets underlined in turn
+  (120ms stagger). Selecting a key point scrolls to the sentence it came from and flashes it.
+- **Search matches** use the same thin swipe (0.45em, titles only). Hyphen-joined matches merge
+  into one swipe, and the text keeps its own colour in both themes.
+- With `prefers-reduced-motion`, every swipe appears already drawn and nothing animates.
+
+## Accessibility notes
+
+- Every `role=radiogroup` (segmented controls, theme picker) uses roving tabindex and arrow keys.
+  Search type tabs work the same way.
+- Live regions: one polite announcer (`[data-announcer]`) gives short summaries ("12 results for
+  react", "Newest first. 8 posts.", "Marked done"). Lists themselves are not live.
+- Single-key shortcuts (`/`, `?`, `g` + letter) can be turned off in Profile (WCAG 2.1.4).
+- Route changes close open dialogs. Dialogs restore focus only if nothing else has taken it.
+- Verified with axe-core 4.10.2: zero violations on every route, in both themes, at 1440px and
+  390px, including the compose dialog and the palette.
 
 ## Voice
 

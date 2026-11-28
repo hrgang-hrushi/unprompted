@@ -38,7 +38,7 @@ export default {
         <ul class="suggest" id="suggest-list" role="listbox" aria-label="Suggestions" hidden></ul>
       </form>
       <div class="search-bar" data-bar></div>
-      <div data-results aria-live="polite"></div>
+      <div data-results></div>
     `);
 
     const form = root.querySelector("[data-form]");
@@ -50,9 +50,11 @@ export default {
 
     function renderBar() {
       if (!st.q) { setHTML(bar, ""); return; }
+      const ae = document.activeElement;
+      const refocus = bar.contains(ae) ? (ae.classList.contains("tab") ? `#tab-${st.type}` : ae.dataset.sort ? `[data-sort="${st.sort}"]` : null) : null;
       setHTML(bar, html`
         <div class="tabs" role="tablist" aria-label="Filter by type">
-          ${TYPES.map(([t, l, ic]) => html`<button type="button" class="tab" role="tab" data-type="${t}" aria-selected="${t === st.type ? "true" : "false"}" aria-controls="results-panel">
+          ${TYPES.map(([t, l, ic]) => html`<button type="button" class="tab" role="tab" id="tab-${t}" data-type="${t}" tabindex="${t === st.type ? "0" : "-1"}" aria-selected="${t === st.type ? "true" : "false"}" aria-controls="results-panel">
             ${icon(ic)}${l}${counts ? html`<span class="tab-count">${counts[t] ?? 0}</span>` : ""}</button>`)}
         </div>
         <div class="search-sort">
@@ -62,6 +64,7 @@ export default {
           </div>
         </div>`);
       bar.querySelectorAll(".tab").forEach((t) => { t.style.setProperty("--tc", `var(--type-${t.dataset.type})`); });
+      if (refocus) bar.querySelector(refocus)?.focus();
     }
 
     function renderIntro() {
@@ -86,6 +89,7 @@ export default {
       skeleton: html`<p class="search-status"><span class="sk sk-line" style="display:inline-block;width:220px"></span></p>${skeletonRows(6)}`,
       fetch: () => api.search(st),
       isEmpty: (d) => !d.items.length,
+      announceEmpty: () => `No results for ${st.q}`,
       empty: (d) => {
         counts = d.counts; renderBar();
         const other = TYPES.find(([t]) => t !== st.type && (d.counts?.[t] || 0) > 0 && t !== "all");
@@ -108,7 +112,8 @@ export default {
             <p class="search-status"><b class="num">${d.items.length}</b> ${d.items.length === 1 ? "result" : "results"} for “${d.query}”<span class="muted"> in ${d.tookMs} ms</span></p>
             ${warningsList(d.warnings)}
           </div>
-          <div class="res-list" id="results-panel" role="tabpanel">${d.items.map((r, i) => resourceCard(r, i, { query: d.query }))}</div>`);
+          <h2 class="sr-only">Results</h2>
+          <div class="res-list" id="results-panel" role="tabpanel" aria-labelledby="tab-${st.type}">${d.items.map((r, i) => resourceCard(r, i, { query: d.query }))}</div>`);
         announce(`${d.items.length} results for ${d.query}`);
       },
     });
@@ -171,7 +176,8 @@ export default {
       const q = input.value.trim();
       if (!q) { input.focus(); return; }
       recent.add(q);
-      navigate("search", { q, type: st.type === "all" ? "" : st.type, sort: st.sort === "relevance" ? "" : st.sort });
+      // A new query starts on "All" so results in other types aren't hidden.
+      navigate("search", { q, sort: st.sort === "relevance" ? "" : st.sort });
     });
     root.addEventListener("click", (e) => {
       const t = e.target.closest("[data-type]");
@@ -184,7 +190,9 @@ export default {
       if (!tab || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
       const tabs = [...bar.querySelectorAll(".tab")];
       const i = tabs.indexOf(tab) + (e.key === "ArrowRight" ? 1 : -1);
-      tabs[(i + tabs.length) % tabs.length].focus();
+      const next = tabs[(i + tabs.length) % tabs.length];
+      next.focus();
+      next.click();
     });
 
     if (st.q) recent.add(st.q);

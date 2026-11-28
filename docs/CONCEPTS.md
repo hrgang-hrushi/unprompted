@@ -76,7 +76,7 @@ All paths below are under `src/com/unprompted/` unless they start with `test/`.
 ## How to demo it quickly
 
 ```
-./run.sh test     # 39 checks: JSON (incl. nesting limit), polymorphic toJson/fromJson, dedupe,
+./run.sh test     # 45 checks: JSON (incl. nesting limit), polymorphic toJson/fromJson, dedupe,
                   # ranking, distill extraction, SSRF guard (incl. IPv6 tricks), duplicate saves,
                   # handle validation, and a real server rejecting non-JSON bodies (415)
 ./run.sh          # then open http://localhost:8080

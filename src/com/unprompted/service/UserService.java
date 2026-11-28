@@ -54,8 +54,8 @@ public class UserService {
      * @return the updated user
      */
     public synchronized User update(Map<String, Object> body) throws UnpromptedException {
-        String name = User.checkName(Json.getString(body, "name", user.getName()));
-        String handle = User.checkHandle(Json.getString(body, "handle", user.getHandle()));
+        String name = User.checkName(Json.requireString(body, "name", user.getName()));
+        String handle = User.checkHandle(Json.requireString(body, "handle", user.getHandle()));
         String oldName = user.getName();
         String oldHandle = user.getHandle();
         user.setName(name);

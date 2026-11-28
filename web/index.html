@@ -80,6 +80,7 @@
     <symbol id="i-pulse" viewBox="0 0 20 20"><path d="M2.5 10h3l2-4.5 3.5 9 2-4.5h4.5"/></symbol>
     <symbol id="i-quote" viewBox="0 0 20 20"><path d="M4 9.5h4V14H4zM4 9.5C4 7 5 5.5 7.5 5M12 9.5h4V14h-4zM12 9.5c0-2.5 1-4 3.5-4.5"/></symbol>
     <symbol id="i-beaker" viewBox="0 0 20 20"><path d="M7.5 3.5h5M8.5 3.5v4.2L4 15a1.3 1.3 0 0 0 1.1 2h9.8A1.3 1.3 0 0 0 16 15l-4.5-7.3V3.5M6 12.5h8"/></symbol>
+    <symbol id="i-more" viewBox="0 0 20 20"><circle cx="5" cy="10" r="1.1"/><circle cx="10" cy="10" r="1.1"/><circle cx="15" cy="10" r="1.1"/></symbol>
     <symbol id="i-logo" viewBox="0 0 20 20"><path d="M6.5 5v5.5a3.5 3.5 0 0 0 7 0V5"/></symbol>
   </svg>
 
@@ -94,7 +95,7 @@
         <ul data-nav></ul>
       </nav>
       <div class="sidebar-foot">
-        <div class="sources" data-sources aria-live="polite"></div>
+        <div class="sources" data-sources></div>
         <button class="sidebar-kbd" type="button" data-action="shortcuts">
           <svg class="i i-sm" aria-hidden="true"><use href="#i-keyboard"/></svg>
           <span>Keyboard shortcuts</span>
@@ -117,17 +118,17 @@
         </form>
         <div class="topbar-actions">
           <button type="button" class="demo-pill" data-demo-pill hidden aria-haspopup="dialog">
-            <span class="demo-dot" aria-hidden="true"></span>Demo data
+            <span class="demo-dot" aria-hidden="true"></span><span class="demo-label" data-demo-label>Demo data</span>
           </button>
           <button type="button" class="icon-btn only-mobile" data-href="#/distill" aria-label="Distill a page">
             <svg class="i" aria-hidden="true"><use href="#i-distill"/></svg>
           </button>
-          <button type="button" class="cmdk-btn" data-action="palette" aria-label="Open command palette" aria-keyshortcuts="Control+K Meta+K">
+          <button type="button" class="cmdk-btn hide-mobile" data-action="palette" aria-label="Open command palette" aria-keyshortcuts="Control+K Meta+K">
             <svg class="i i-sm" aria-hidden="true"><use href="#i-command"/></svg>
             <span class="cmdk-label">Commands</span>
             <kbd class="cmdk-kbd" data-mod-key>Ctrl K</kbd>
           </button>
-          <button type="button" class="icon-btn" data-action="theme" aria-label="Change theme">
+          <button type="button" class="icon-btn hide-mobile" data-action="theme" aria-label="Change theme">
             <svg class="i" aria-hidden="true"><use href="#i-sun" data-theme-icon/></svg>
           </button>
           <a class="avatar-btn" href="#/profile" aria-label="Your profile" data-avatar>GC</a>
@@ -147,7 +148,7 @@
     </nav>
   </div>
 
-  <div class="toasts" data-toasts aria-live="polite" aria-relevant="additions"></div>
+  <div class="toasts" data-toasts></div>
   <div class="sr-only" aria-live="polite" data-announcer></div>
 </body>
 </html>

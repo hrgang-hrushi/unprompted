@@ -1,10 +1,16 @@
 // Global keyboard shortcuts and the "?" help sheet.
-import { html, icon, isMac, $ } from "./util.js";
-import { makeDialog, openDialog } from "./ui.js";
+import { html, icon, isMac, $, storage } from "./util.js";
+import { makeDialog, openDialog, runLastUndo } from "./ui.js";
 import { ROUTES, navigate } from "./router.js";
 import { togglePalette } from "./palette.js";
 
 let helpOpen = null;
+
+/** WCAG 2.1.4: single-character shortcuts can be turned off in Profile. */
+export const singleKeys = {
+  get: () => storage.get("singleKeyShortcuts", true) !== false,
+  set: (v) => storage.set("singleKeyShortcuts", !!v),
+};
 let gPending = false;
 let gTimer = null;
 
@@ -16,7 +22,7 @@ export function openShortcutHelp() {
   const row = (label, keys) => html`<div class="key-row"><span>${label}</span><span>${keys}</span></div>`;
   const dlg = makeDialog("dialog", html`
     <div class="dialog-head">
-      <div><h2 class="dialog-title" id="keys-title">Keyboard shortcuts</h2><p class="dialog-sub">Everything here works from any page.</p></div>
+      <div><h2 class="dialog-title" id="keys-title">Keyboard shortcuts</h2><p class="dialog-sub">${singleKeys.get() ? "Everything here works from any page." : "Single-key shortcuts are off. Turn them on in Profile."}</p></div>
       <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close">${icon("x")}</button>
     </div>
     <div class="dialog-body">
@@ -26,6 +32,7 @@ export function openShortcutHelp() {
         ${row("Focus search", html`<kbd>/</kbd>`)}
         ${row("Show this sheet", html`<kbd>?</kbd>`)}
         ${row("Close any overlay", html`<kbd>Esc</kbd>`)}
+        ${row("Undo the last action", html`<kbd>${mod}</kbd><kbd>Z</kbd>`)}
         <h3>Go to</h3>
         ${ROUTES.map((r) => row(r.label, html`<kbd>G</kbd> then <kbd>${r.key.toUpperCase()}</kbd>`))}
       </div>
@@ -52,12 +59,18 @@ export function initShortcuts() {
       togglePalette();
       return;
     }
+    // ⌘Z / Ctrl+Z undoes the last action that offered Undo (outside text fields).
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z" && !typingIn(e.target)) {
+      if (runLastUndo()) e.preventDefault();
+      return;
+    }
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector("dialog[open]")) return;
     if (typingIn(e.target)) {
       if (e.key === "Escape") e.target.blur();
       return;
     }
+    if (!singleKeys.get()) return;
     if (gPending) {
       gPending = false;
       clearTimeout(gTimer);

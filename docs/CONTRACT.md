@@ -144,7 +144,11 @@ Codes: `INVALID_INPUT` 400, `NOT_FOUND` 404, `DUPLICATE` 409, `EXTRACTION_FAILED
        "links": [{ "text": "...", "url": "..." }], "fetchedAt": "..." }`
 - `GET /api/library` → `{ "items": [SavedResource], "collections": [{ "name": "Inbox", "count": 3 }] }`
   SavedResource = `{ "id": "lib-...", "resource": Resource, "savedAt", "collection": "Inbox", "note": "", "status": "to-read|in-progress|done" }`
-- `POST /api/library` body `{ "resource": Resource, "collection"?: "Inbox", "note"?: "" }` → 201 SavedResource; 409 `DUPLICATE` if URL already saved.
+- `POST /api/library` body `{ "resource": Resource, "collection"?: "Inbox", "note"?: "", "status"?: "to-read", "savedAt"?: "2026-11-26T14:03:00Z" }`
+  → 201 SavedResource; 409 `DUPLICATE` if URL already saved. `status` and `savedAt` are optional (defaults:
+  "to-read" and now) so "Undo delete" can restore an item exactly; `savedAt` must be a valid ISO time, not in
+  the future (else 400). Items are listed newest `savedAt` first, so a restored item returns to its old place.
+  Body fields of the wrong JSON type (e.g. `tags` as a string) are 400 `INVALID_INPUT` on every POST/PATCH/PUT.
 - `PATCH /api/library/{id}` body any of `{ "collection", "note", "status" }` → SavedResource
 - `DELETE /api/library/{id}` → `{ "deleted": true }`
 - `GET /api/community?sort=top|new&tag=` → `{ "posts": [Post], "tags": [{ "name": "prompting", "count": 4 }] }`

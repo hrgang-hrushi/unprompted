@@ -52,8 +52,24 @@ export async function init() {
 }
 
 const WRITES = new Set(["POST", "PUT", "PATCH"]);
+const activity = new Set();
+/** Called after every call that touches outside sources (news, search, distill). */
+export const onActivity = (fn) => { activity.add(fn); return () => activity.delete(fn); };
+const TOUCHES_SOURCES = /^\/api\/(news|search(?!\/suggest)|distill)/;
 
 async function request(method, path, body) {
+  if (!TOUCHES_SOURCES.test(path)) return send(method, path, body);
+  try {
+    const data = await send(method, path, body);
+    activity.forEach((fn) => fn({ path, data }));
+    return data;
+  } catch (error) {
+    activity.forEach((fn) => fn({ path, error }));
+    throw error;
+  }
+}
+
+async function send(method, path, body) {
   // Every write carries a JSON body and Content-Type: application/json (the server
   // answers 415 otherwise). Body-less writes like a vote send "{}".
   if (WRITES.has(method) && body === undefined) body = {};
@@ -107,7 +123,11 @@ export const api = {
   suggest: (q) => request("GET", "/api/search/suggest" + qs({ q })),
   distill: (url) => request("POST", "/api/distill", { url }),
   library: () => request("GET", "/api/library"),
-  save: (resource, { collection, note } = {}) => request("POST", "/api/library", { resource, ...(collection ? { collection } : {}), ...(note ? { note } : {}) }),
+  // Optional fields let "Undo delete" restore an item exactly as it was.
+  save: (resource, { collection, note, status, savedAt } = {}) => request("POST", "/api/library", {
+    resource,
+    ...(collection ? { collection } : {}), ...(note ? { note } : {}), ...(status ? { status } : {}), ...(savedAt ? { savedAt } : {}),
+  }),
   updateSaved: (id, patch) => request("PATCH", "/api/library/" + enc(id), patch),
   deleteSaved: (id) => request("DELETE", "/api/library/" + enc(id)),
   community: ({ sort = "top", tag = "" } = {}) => request("GET", "/api/community" + qs({ sort, tag })),

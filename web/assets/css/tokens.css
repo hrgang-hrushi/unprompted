@@ -128,7 +128,7 @@
     --rule: #2a2e38;
     --rule-strong: #3a3f4b;
     --mark: #f2d64b;
-    --mark-soft: #3b3420;
+    --mark-soft: color-mix(in srgb, #f2d64b 16%, #191c23);
     --mark-ink: #15171d;
     --focus: #f2d64b;
     --link: #ebecef;
@@ -159,7 +159,7 @@
   --rule: #2a2e38;
   --rule-strong: #3a3f4b;
   --mark: #f2d64b;
-  --mark-soft: #3b3420;
+  --mark-soft: color-mix(in srgb, #f2d64b 16%, #191c23);
   --mark-ink: #15171d;
   --focus: #f2d64b;
   --link: #ebecef;

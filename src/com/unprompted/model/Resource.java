@@ -95,9 +95,9 @@ public abstract class Resource {
         if (json == null) {
             throw new InvalidInputException("The resource is missing.", "Send the resource object you want to save.");
         }
-        String type = Json.getString(json, "type", "");
-        String title = Text.collapseWhitespace(Json.getString(json, "title", ""));
-        String url = Json.getString(json, "url", "").trim();
+        String type = Json.requireString(json, "type", "");
+        String title = Text.collapseWhitespace(Json.requireString(json, "title", ""));
+        String url = Json.requireString(json, "url", "").trim();
         if (title.isEmpty()) {
             throw new InvalidInputException("The resource needs a title.", "Every saved item must have a title.");
         }
@@ -109,11 +109,11 @@ public abstract class Resource {
         if (id.isBlank()) {
             id = type + "-" + Integer.toHexString(Text.normalizeUrl(url).hashCode());
         }
-        String source = Json.getString(json, "source", "");
-        String summary = Json.getString(json, "summary", "");
-        String author = Json.getString(json, "author", "");
+        String source = Json.requireString(json, "source", "");
+        String summary = Json.requireString(json, "summary", "");
+        String author = Json.requireString(json, "author", "");
         Instant publishedAt = Json.getInstant(json, "publishedAt");
-        ArrayList<String> tags = Json.getStringList(json, "tags");
+        ArrayList<String> tags = Json.requireStringList(json, "tags");
         int score = Json.getInt(json, "score", 0);
         Map<String, Object> meta = Json.asObject(json.get("meta"));
 

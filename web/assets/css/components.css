@@ -191,8 +191,6 @@ button.tag:hover { background: var(--mark-soft); color: var(--ink); }
 .res-type { color: var(--tc); font-weight: 650; }
 .res-kicker .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--rule-strong); }
 .res-title { font-size: var(--t-lg); font-weight: 650; line-height: 1.32; letter-spacing: -0.012em; text-wrap: pretty; overflow-wrap: anywhere; }
-.res-title a { background-image: linear-gradient(var(--ink), var(--ink)); background-size: 0 1px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size var(--d-slow) var(--ease-out); }
-.res-title a:hover { background-size: 100% 1px; }
 .res-title a::after { content: ""; position: absolute; inset: 0; z-index: 0; }
 .res-summary { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 72ch; }
 .res-foot { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin-top: 6px; font-size: var(--t-xs); color: var(--ink-3); }
@@ -263,9 +261,6 @@ button.tag:hover { background: var(--mark-soft); color: var(--ink); }
 /* ---- Badges ---- */
 .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: var(--r-xs); font-size: var(--t-2xs); font-weight: 650; background: var(--sunken); color: var(--ink-2); }
 .badge .i { width: 13px; height: 13px; }
-.badge--resource { background: color-mix(in srgb, var(--type-documentation) 13%, transparent); color: var(--type-documentation); }
-.badge--discovery { background: color-mix(in srgb, var(--type-tutorial) 14%, transparent); color: var(--type-tutorial); }
-.badge--improvement { background: color-mix(in srgb, var(--type-repository) 14%, transparent); color: var(--type-repository); }
 
 /* ---- Skeletons ---- */
 .sk { position: relative; overflow: hidden; background: var(--sunken); border-radius: var(--r-xs); }
@@ -439,3 +434,90 @@ dialog.palette[open] { display: flex; }
 legend.field-label { padding: 0; margin-bottom: 8px; }
 @media (max-width: 480px) { .dialog-foot .foot-note { display: none; } .dialog-foot .btn { flex: 1; } }
 .news-feed .feature .res-type { display: inline; }
+
+/* ==========================================================================
+   Pass 3: review fixes (accessibility, QA, design critique)
+   ========================================================================== */
+
+/* ---- Signature: the highlighter swipe under a title you kept or upvoted ---- */
+.res-title a, .swipe {
+  background-image:
+    linear-gradient(100deg, transparent 0.06em, var(--mark) 0.14em, var(--mark) calc(100% - 0.14em), transparent calc(100% - 0.04em)),
+    linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-size: var(--swipe, 0%) 0.34em, var(--ul, 0%) 1px;
+  background-position: 0 96%, 0 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 520ms var(--ease-spring);
+}
+.res-title a:hover, a.swipe:hover { --ul: 100%; }
+[data-marked="true"] .res-title a, [data-marked="true"] .swipe { --swipe: 100%; }
+.post-title .post-ext { color: var(--ink-3); }
+
+/* ---- Saved state: soft mark with a hairline so it isn't muddy in dark ---- */
+.act[data-saved="true"] { background: var(--mark-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark) 40%, transparent); }
+.act[aria-busy="true"] { cursor: progress; opacity: 0.7; }
+.kind-opt input:checked + label { background: var(--mark-soft); box-shadow: inset 0 0 0 1px var(--ink), inset 0 0 0 3px color-mix(in srgb, var(--mark) 40%, transparent); }
+
+/* ---- Card actions: fixed columns so Save/Saved/Distill never shift ---- */
+.res-actions { display: grid; grid-template-columns: 84px 32px; gap: 4px; align-items: start; }
+.act--save { width: 84px; justify-content: flex-start; padding: 0 10px; }
+.act--icon, .act-spacer { width: 32px; }
+@media (max-width: 960px) { .res-actions { grid-template-columns: 88px 44px; } .act--save { width: 88px; } .act--icon, .act-spacer { width: 44px; } }
+
+/* ---- Kind badges: ink on sunken + icon (one accent rule) ---- */
+.badge--resource, .badge--discovery, .badge--improvement { background: var(--sunken); color: var(--ink-2); }
+.badge .i { color: var(--ink-3); }
+
+/* ---- Error state: quieter, narrower, red stroke icon without a tile ---- */
+.state--error { max-width: 640px; }
+.state-erricon { color: var(--bad); display: block; }
+.state--error .state-title { margin-top: 2px; }
+.state-code { font: 500 11px/1.4 var(--font-mono); color: var(--ink-3); margin-top: 2px; }
+.notfound { max-width: 720px; }
+.notfound-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* ---- Big field submit: label stays for screen readers on small screens ---- */
+@media (max-width: 640px) {
+  .bigfield .btn-label { display: inline; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* ---- Toast undo hint ---- */
+.toast-action { display: inline-flex; align-items: center; gap: 8px; }
+.toast-kbd { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--ink-inverse) 35%, transparent); opacity: 0.8; }
+@media (max-width: 960px) { .toast-kbd { display: none; } }
+
+/* ---- Switch (Profile: single-key shortcuts) ---- */
+.switch-row { display: flex; gap: 14px; align-items: flex-start; }
+.switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--rule-strong); transition: background-color var(--d-base); margin-top: 1px; }
+.switch-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform var(--d-base) var(--ease-spring); }
+.switch[aria-checked="true"] { background: var(--ink); }
+.switch[aria-checked="true"] .switch-knob { transform: translateX(18px); background: var(--mark); }
+.switch-label { font-weight: 600; font-size: var(--t-sm); }
+.btn--quiet { --btn-bd: var(--rule-strong); color: var(--ink-3); }
+.btn--quiet[disabled] { opacity: 0.75; }
+button.section-link { font: inherit; font-size: var(--t-xs); font-weight: 600; }
+
+/* ---- Sidebar sources: never contradict the page ---- */
+.sources-offline, .sources-note { display: flex; align-items: center; gap: 8px; font-size: var(--t-xs); color: var(--ink-2); }
+.sources-note { margin-top: 8px; color: var(--bad); }
+
+/* ---- Demo indicator: a dot that reveals its label on hover/focus ---- */
+.demo-pill { gap: 0; padding: 0; width: 28px; justify-content: center; border-style: solid; border-color: transparent; transition: width var(--d-base) var(--ease-out), padding var(--d-base); overflow: hidden; white-space: nowrap; }
+.demo-pill .demo-label { max-width: 0; opacity: 0; transition: max-width var(--d-slow) var(--ease-out), opacity var(--d-base); }
+.demo-pill:hover, .demo-pill:focus-visible { width: auto; padding: 0 10px; gap: 7px; border-color: var(--rule-strong); border-style: dashed; }
+.demo-pill:hover .demo-label, .demo-pill:focus-visible .demo-label { max-width: 140px; opacity: 1; }
+@media (max-width: 960px) {
+  .demo-pill { width: 44px; height: 44px; }
+  .hide-mobile { display: none !important; }
+}
+
+/* On #/search the page has its own big field. */
+body[data-route="search"] .topsearch { visibility: hidden; }
+
+/* ---- Mobile: keep focused things clear of the tab bar ---- */
+@media (max-width: 960px) {
+  html { scroll-padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); }
+}
+.kind-opt input:checked + label span { color: var(--ink-2); }

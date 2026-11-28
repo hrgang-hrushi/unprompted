@@ -109,7 +109,8 @@ export function highlight(text, query) {
   const words = String(query || "").toLowerCase().split(/\s+/).filter((w) => w.length > 1).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (!words.length) return raw(safe);
   const re = new RegExp(`(${words.join("|")})`, "gi");
-  return raw(safe.replace(re, '<mark class="hit">$1</mark>'));
+  // Adjacent matches joined only by a hyphen or space read as one swipe ("react-hooks").
+  return raw(safe.replace(re, '<mark class="hit">$1</mark>').replace(/<\/mark>([-\s])<mark class="hit">/g, "$1"));
 }
 
 // ---- Storage (never throws: private mode, blocked cookies, quota) ----

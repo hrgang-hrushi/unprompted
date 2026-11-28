@@ -123,7 +123,7 @@ public class CommunityService {
 
     /** Creates a post by the current user ({@code POST /api/community}), after validating every field. */
     public synchronized Map<String, Object> create(Map<String, Object> body) throws UnpromptedException {
-        String kind = Json.getString(body, "kind", "");
+        String kind = Json.requireString(body, "kind", "");
         boolean kindOk = false;
         for (String allowed : KINDS) {
             if (allowed.equals(kind)) {
@@ -134,19 +134,19 @@ public class CommunityService {
             throw new InvalidInputException("Pick what kind of post this is.", "Use resource, discovery or improvement.");
         }
 
-        String title = Text.collapseWhitespace(Json.getString(body, "title", ""));
+        String title = Text.collapseWhitespace(Json.requireString(body, "title", ""));
         if (title.length() < 4 || title.length() > 120) {
             throw new InvalidInputException("The title must be 4–120 characters (yours is " + title.length() + ").",
                     "Sum up your tip in one short sentence.");
         }
 
-        String text = Json.getString(body, "body", "").trim();
+        String text = Json.requireString(body, "body", "").trim();
         if (text.length() < 10 || text.length() > 2000) {
             throw new InvalidInputException("The post text must be 10–2000 characters (yours is " + text.length() + ").",
                     "Explain what you found and why it helps.");
         }
 
-        String url = Json.getString(body, "url", "").trim();
+        String url = Json.requireString(body, "url", "").trim();
         if (url.isEmpty()) {
             url = null;
         } else if (!Text.isHttpUrl(url)) {
@@ -155,11 +155,8 @@ public class CommunityService {
         }
 
         ArrayList<String> tags = new ArrayList<>();
-        for (Object raw : Json.asList(body.get("tags"))) {
-            if (!(raw instanceof String)) {
-                throw new InvalidInputException("Tags must be text.", "Send tags like [\"testing\", \"java\"].");
-            }
-            String tag = normalizeTag((String) raw);
+        for (String raw : Json.requireStringList(body, "tags")) { // 400 if "tags" isn't a list of strings
+            String tag = normalizeTag(raw);
             if (tag.length() > 30) {
                 throw new InvalidInputException("Tags can be at most 30 characters.", "Use short tags like \"testing\".");
             }

@@ -149,9 +149,15 @@ export default {
       const ids = [];
       const body = d.blocks.map((b, i, arr) => {
         if (b.kind === "h2" || b.kind === "h3") { const id = "sec-" + hIndex++; ids.push({ id, text: b.text, level: b.kind }); return html`<${b.kind === "h2" ? "h2" : "h3"} id="${id}" tabindex="-1">${b.text}</${b.kind === "h2" ? "h2" : "h3"}>`; }
-        if (b.kind === "p") return html`<p>${b.text}</p>`;
+        if (b.kind === "p") {
+          const k = (d.keyPoints || []).findIndex((kp) => kp && b.text.includes(kp));
+          if (k < 0) return html`<p>${b.text}</p>`;
+          const at = b.text.indexOf(d.keyPoints[k]);
+          const end = at + d.keyPoints[k].length;
+          return html`<p>${b.text.slice(0, at)}<span class="kp-src" id="kp-src-${k}" tabindex="-1">${b.text.slice(at, end)}</span>${b.text.slice(end)}</p>`;
+        }
         if (b.kind === "quote") return html`<blockquote><p>${b.text}</p></blockquote>`;
-        if (b.kind === "code") return html`<figure class="code"><figcaption><span>${guessLang(b.text)}</span><button type="button" class="code-copy" data-copy="${i}" aria-label="Copy code">${icon("copy", "i-sm")}<span>Copy</span></button></figcaption><pre><code>${b.text}</code></pre></figure>`;
+        if (b.kind === "code") return html`<figure class="code"><figcaption><span>${guessLang(b.text)}</span><button type="button" class="code-copy" data-copy="${i}" aria-label="Copy code">${icon("copy", "i-sm")}<span>Copy</span></button></figcaption><pre tabindex="0" aria-label="${guessLang(b.text)} code"><code>${b.text}</code></pre></figure>`;
         if (b.kind === "li") {
           const prev = arr[i - 1]?.kind === "li", next = arr[i + 1]?.kind === "li";
           return html`${prev ? "" : html`<ul>`}<li>${b.text}</li>${next ? "" : html`</ul>`}`;
@@ -164,7 +170,7 @@ export default {
           <button type="button" class="btn btn--ghost btn--sm" data-new>${icon("arrow-left", "i-sm")}Distill another page</button>
           <div class="reader-actions">
             ${saveButton(res)}
-            <a class="act" href="${d.url}" target="_blank" rel="noopener noreferrer">${icon("external")}<span class="act-label">Original</span></a>
+            <a class="act" href="${d.url}" target="_blank" rel="noopener noreferrer" aria-label="Open the original page">${icon("external")}<span class="act-label" aria-hidden="true">Original</span></a>
           </div>
         </div>
         <article class="reader" aria-labelledby="reader-title">
@@ -180,7 +186,6 @@ export default {
             </p>
           </header>
 
-          <div class="reader-grid">
             <nav class="outline" aria-label="On this page">
               <details class="outline-details" open>
                 <summary>On this page<span class="muted">${plural(ids.length, "section")}</span></summary>
@@ -190,8 +195,8 @@ export default {
             <div class="reader-main">
               ${d.keyPoints?.length ? html`<aside class="keypoints" aria-labelledby="kp-title">
                 <h2 class="kp-title" id="kp-title">Key points</h2>
-                <ul>${d.keyPoints.map((k) => html`<li>${k}</li>`)}</ul>
-                <p class="kp-note">Pulled from the page's own sentences. Check them against the text below.</p>
+                <ul>${d.keyPoints.map((k, n) => html`<li style="--n:${n}"><button type="button" class="kp-item" data-kp="${n}" ><span class="kp-text">${k}</span></button></li>`)}</ul>
+                <p class="kp-note">Pulled from the page's own sentences. Select one to see it in context.</p>
               </aside>` : ""}
               <div class="prose">${body}</div>
               ${d.links?.length ? html`<section class="reader-links" aria-labelledby="links-title">
@@ -199,10 +204,19 @@ export default {
                 <ul>${d.links.map((l) => html`<li><a href="${l.url}" target="_blank" rel="noopener noreferrer">${icon("external", "i-sm")}<span><b>${l.text}</b><span class="domain">${domainOf(l.url)}</span></span></a></li>`)}</ul>
               </section>` : ""}
             </div>
-          </div>
         </article>`);
 
       stage.querySelector("[data-new]").addEventListener("click", () => navigate("distill"));
+      // Signature moment: key points get highlighted in turn as the reader appears.
+      requestAnimationFrame(() => stage.querySelector(".keypoints")?.classList.add("is-marked"));
+      stage.querySelectorAll("[data-kp]").forEach((b) => b.addEventListener("click", () => {
+        const src = stage.querySelector("#kp-src-" + b.dataset.kp);
+        if (!src) { stage.querySelector(".prose")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" }); return; }
+        src.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+        src.focus({ preventScroll: true });
+        src.classList.remove("is-flash"); void src.offsetWidth; src.classList.add("is-flash");
+        clearTimeout(src._flashT); src._flashT = setTimeout(() => src.classList.remove("is-flash"), 2000);
+      }));
       stage.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
         const code = d.blocks[Number(b.dataset.copy)].text;
         try { await navigator.clipboard.writeText(code); }

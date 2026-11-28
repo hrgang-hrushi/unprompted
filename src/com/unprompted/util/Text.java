@@ -100,7 +100,9 @@ public final class Text {
             return "";
         }
         String noTags = html.replaceAll("(?s)<!--.*?-->", " ")
-                .replaceAll("(?i)<br\\s*/?>|</p>|</li>|</div>", " ")
+                // Paragraph-like tags become spaces, opening or closing: Hacker News separates
+                // paragraphs with a bare <p> and no </p>, which would glue "systems.Earlier".
+                .replaceAll("(?i)<br\\s*/?>|</?(p|li|div|h[1-6]|tr|td|blockquote|pre)\\b[^>]*>", " ")
                 .replaceAll("(?s)<[^>]*>", "");
         return collapseWhitespace(unescapeHtml(noTags));
     }

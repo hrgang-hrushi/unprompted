@@ -1,5 +1,7 @@
 package com.unprompted.util;
 
+import com.unprompted.exception.InvalidInputException;
+
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -408,6 +410,47 @@ public class Json {
             return (String) value;
         }
         return fallback;
+    }
+
+    /**
+     * Reads a text field from a request body, strictly: missing or null → fallback, but a value
+     * of the wrong type (a number, a list, ...) is an error instead of being quietly ignored.
+     *
+     * @throws InvalidInputException if the field is present but isn't a string
+     */
+    public static String requireString(Map<String, Object> map, String key, String fallback) throws InvalidInputException {
+        Object value = map == null ? null : map.get(key);
+        if (value == null) {
+            return fallback;
+        }
+        if (!(value instanceof String)) {
+            throw new InvalidInputException("\"" + key + "\" must be text.", "Send it as a string, e.g. \"" + key + "\": \"...\".");
+        }
+        return (String) value;
+    }
+
+    /**
+     * Reads a list of strings from a request body, strictly: missing or null → empty list, but
+     * anything else that isn't a list of strings is an error.
+     *
+     * @throws InvalidInputException if the field isn't an array of strings
+     */
+    public static ArrayList<String> requireStringList(Map<String, Object> map, String key) throws InvalidInputException {
+        ArrayList<String> result = new ArrayList<>();
+        Object value = map == null ? null : map.get(key);
+        if (value == null) {
+            return result;
+        }
+        if (!(value instanceof List)) {
+            throw new InvalidInputException("\"" + key + "\" must be a list.", "Send it like \"" + key + "\": [\"java\", \"testing\"].");
+        }
+        for (Object item : (List<?>) value) {
+            if (!(item instanceof String)) {
+                throw new InvalidInputException("Every item in \"" + key + "\" must be text.", "Send it like [\"java\", \"testing\"].");
+            }
+            result.add((String) item);
+        }
+        return result;
     }
 
     /** Reads a whole-number field; missing or not a number → fallback. */

@@ -109,12 +109,18 @@ public class DevToSource implements ContentSource {
         return new Tutorial("devto-" + Json.getString(article, "id", ""), title(article),
                 Json.getString(article, "url", ""), getName(), summary(article), author(article),
                 Json.getInstant(article, "published_at"), tags,
-                Json.getInt(article, "positive_reactions_count", 0), minutes, guessLevel(tags, minutes));
+                Json.getInt(article, "positive_reactions_count", 0), minutes, guessLevel(title(article), tags, minutes));
     }
 
-    /** A simple rule of thumb: tagged "beginners" → Beginner, long reads → Advanced. */
-    static String guessLevel(ArrayList<String> tags, int minutes) {
-        if (tags.contains("beginners") || tags.contains("beginner") || (tags.contains("tutorial") && minutes <= 6)) {
+    /**
+     * A simple rule of thumb: anything tagged or titled like a beginner tutorial
+     * ("beginner", "tutorial", "getting started") → Beginner; long reads → Advanced.
+     */
+    public static String guessLevel(String title, ArrayList<String> tags, int minutes) {
+        String lowerTitle = title.toLowerCase();
+        if (tags.contains("beginners") || tags.contains("beginner") || tags.contains("tutorial")
+                || tags.contains("gettingstarted") || lowerTitle.contains("beginner")
+                || lowerTitle.contains("tutorial") || lowerTitle.contains("getting started")) {
             return "Beginner";
         }
         if (minutes >= 15 || tags.contains("advanced") || tags.contains("architecture")) {

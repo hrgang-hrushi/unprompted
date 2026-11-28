@@ -92,9 +92,16 @@ public class LibraryService {
      * @throws DuplicateResourceException if a resource with the same URL is already saved
      */
     public synchronized SavedResource add(Map<String, Object> body) throws UnpromptedException {
-        Resource resource = Resource.fromJson(Json.asObject(body.get("resource")));
-        String collection = checkCollection(Json.getString(body, "collection", DEFAULT_COLLECTION));
-        String note = checkNote(Json.getString(body, "note", ""));
+        Object rawResource = body.get("resource");
+        if (rawResource != null && Json.asObject(rawResource) == null) {
+            throw new InvalidInputException("\"resource\" must be an object.", "Send the resource exactly as the search API returned it.");
+        }
+        Resource resource = Resource.fromJson(Json.asObject(rawResource));
+        String collection = checkCollection(Json.requireString(body, "collection", DEFAULT_COLLECTION));
+        String note = checkNote(Json.requireString(body, "note", ""));
+        // Optional: "Undo delete" sends these back so the item is restored exactly as it was.
+        String status = checkStatus(Json.requireString(body, "status", "to-read"));
+        Instant savedAt = checkSavedAt(Json.requireString(body, "savedAt", null));
 
         for (SavedResource saved : items) {
             // CONCEPT: Exception Handling — a duplicate is an expected problem, so we throw our own exception.
@@ -103,8 +110,13 @@ public class LibraryService {
                         "It's in your \"" + saved.getCollection() + "\" collection.");
             }
         }
-        SavedResource saved = new SavedResource(newId(), resource, Instant.now(), collection, note, "to-read");
-        items.add(0, saved);
+        SavedResource saved = new SavedResource(newId(), resource, savedAt, collection, note, status);
+        // Keep the list newest-first: a restored item goes back to its old place, not the top.
+        int index = 0;
+        while (index < items.size() && items.get(index).getSavedAt().isAfter(savedAt)) {
+            index++;
+        }
+        items.add(index, saved);
         try {
             persist();
         } catch (UnpromptedException ex) {
@@ -118,9 +130,9 @@ public class LibraryService {
     public synchronized SavedResource update(String id, Map<String, Object> body) throws UnpromptedException {
         SavedResource saved = find(id);
         // Validate everything first, so a bad field changes nothing at all.
-        String collection = body.containsKey("collection") ? checkCollection(Json.getString(body, "collection", "")) : null;
-        String note = body.containsKey("note") ? checkNote(Json.getString(body, "note", "")) : null;
-        String status = body.containsKey("status") ? checkStatus(Json.getString(body, "status", "")) : null;
+        String collection = body.containsKey("collection") ? checkCollection(Json.requireString(body, "collection", "")) : null;
+        String note = body.containsKey("note") ? checkNote(Json.requireString(body, "note", "")) : null;
+        String status = body.containsKey("status") ? checkStatus(Json.requireString(body, "status", "")) : null;
         String oldCollection = saved.getCollection();
         String oldNote = saved.getNote();
         String oldStatus = saved.getStatus();
@@ -202,6 +214,30 @@ public class LibraryService {
             }
         }
         throw new InvalidInputException("Unknown status \"" + status + "\".", "Use to-read, in-progress or done.");
+    }
+
+    /**
+     * Checks an optional savedAt time like "2026-11-26T14:03:00Z".
+     *
+     * @return the parsed time, or now when none was given
+     * @throws InvalidInputException if it can't be read or is in the future
+     */
+    private static Instant checkSavedAt(String value) throws InvalidInputException {
+        if (value == null || value.isBlank()) {
+            return Instant.now();
+        }
+        Instant savedAt;
+        try {
+            savedAt = Instant.parse(value.trim());
+        } catch (java.time.format.DateTimeParseException ex) {
+            throw new InvalidInputException("savedAt must be a time like 2026-11-26T14:03:00Z.",
+                    "Leave it out to use the current time.");
+        }
+        // A minute of slack allows for a computer clock that is slightly off.
+        if (savedAt.isAfter(Instant.now().plusSeconds(60))) {
+            throw new InvalidInputException("savedAt can't be in the future.", "Leave it out to use the current time.");
+        }
+        return savedAt;
     }
 
     private static String newId() {

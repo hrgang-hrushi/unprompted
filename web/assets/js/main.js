@@ -1,12 +1,12 @@
 // App bootstrap: shell chrome, API mode, global listeners, router.
 import { html, icon, setHTML, $, $$, isMac, prefersReducedMotion } from "./util.js";
-import { api, init as initApi, getMode, getMockControls } from "./api.js";
+import { api, init as initApi, getMode, getMockControls, onActivity } from "./api.js";
 import { ROUTES, TAB_ROUTES, startRouter, navigate, hrefFor } from "./router.js";
 import { state, on, loadLibraryIndex, loadMe, recent } from "./store.js";
 import { cycleTheme, syncThemeUI, THEME_LABELS } from "./theme.js";
 import { initShortcuts, openShortcutHelp } from "./shortcuts.js";
 import { togglePalette } from "./palette.js";
-import { toast } from "./ui.js";
+import { toast, initRadioGroups } from "./ui.js";
 
 function buildNav() {
   setHTML($("[data-nav]"), ROUTES.filter((r) => r.path !== "profile").map((r) => html`
@@ -23,15 +23,49 @@ function buildNav() {
   $$("[data-mod-key]").forEach((k) => { k.textContent = isMac ? "⌘K" : "Ctrl K"; });
 }
 
+// Sources panel. It must never contradict what a page just showed: warnings and
+// SOURCE_UNAVAILABLE errors mark the named sources down; an unreachable server says so.
+const SOURCE_NAMES = ["Hacker News", "DEV Community", "GitHub", "Stack Overflow", "Official Docs"];
+let downOverride = new Set();
+let serverOffline = false;
+let lastProblem = "";
+
 function renderSources(health) {
   const el = $("[data-sources]");
   if (!el) return;
-  if (!health?.sources?.length) { el.hidden = true; return; }
-  el.hidden = false;
   const label = { up: "Up", down: "Down", unknown: "Not checked" };
+  if (serverOffline || !health?.sources?.length) {
+    el.hidden = false;
+    setHTML(el, html`<p class="sources-title"><span>Sources</span></p>
+      <p class="sources-offline"><span class="status-dot" data-status="down" aria-hidden="true"></span>Server offline</p>`);
+    return;
+  }
+  el.hidden = false;
   setHTML(el, html`
     <p class="sources-title"><span>Sources</span>${getMode() === "mock" ? html`<span>sample data</span>` : html`<span>v${health.version}</span>`}</p>
-    <ul>${health.sources.map((s) => html`<li><span class="status-dot" data-status="${s.status}" aria-hidden="true"></span>${s.name}<span class="src-status">${label[s.status] || s.status}</span></li>`)}</ul>`);
+    <ul>${health.sources.map((s) => {
+      const st = downOverride.has(s.name) ? "down" : s.status;
+      return html`<li><span class="status-dot" data-status="${st}" aria-hidden="true"></span>${s.name}<span class="src-status">${label[st] || st}</span></li>`;
+    })}</ul>${lastProblem ? html`<p class="sources-note">${icon("alert", "i-xs")}${lastProblem}</p>` : ""}`);
+}
+
+function namesIn(text) { return SOURCE_NAMES.filter((n) => String(text).toLowerCase().includes(n.toLowerCase())); }
+
+let healthTimer;
+function onSourceActivity({ path, data, error }) {
+  downOverride = new Set();
+  lastProblem = error && error.status >= 500 && error.code === "INTERNAL" ? "Last request failed on the server" : "";
+  if (data?.warnings) data.warnings.forEach((w) => namesIn(w).forEach((n) => downOverride.add(n)));
+  if (error) {
+    if (error.code === "NETWORK") serverOffline = true;
+    namesIn(error.message).forEach((n) => downOverride.add(n));
+    if (error.code === "SOURCE_UNAVAILABLE" && path.startsWith("/api/news") && !downOverride.size) { downOverride.add("Hacker News"); downOverride.add("DEV Community"); }
+  }
+  clearTimeout(healthTimer);
+  healthTimer = setTimeout(async () => {
+    try { const h = await api.health(); serverOffline = false; state.health = h; renderSources(h); }
+    catch { serverOffline = true; renderSources(null); }
+  }, 150);
 }
 
 function updateLibCount() {
@@ -123,14 +157,16 @@ async function boot() {
   syncThemeUI();
   bindChrome();
   initShortcuts();
+  initRadioGroups();
   if (prefersReducedMotion()) document.documentElement.classList.add("reduced-motion");
 
   const health = await initApi();
   state.health = health;
+  serverOffline = !health;
   if (getMode() === "mock") {
     $("[data-demo-pill]").hidden = false;
     const fm = (await getMockControls()).failMode.get();
-    if (fm !== "none") $("[data-demo-pill]").lastChild.textContent = fm === "offline" ? "Demo: offline" : "Demo: errors";
+    if (fm !== "none") $("[data-demo-label]").textContent = fm === "offline" ? "Demo: offline" : "Demo: errors";
   }
   renderSources(health);
 
@@ -138,12 +174,7 @@ async function boot() {
   on("library", updateLibCount);
   on("me", updateAvatar);
 
-  // Source status changes as sources get used; refresh the sidebar list now and then.
-  let healthTimer;
-  window.addEventListener("hashchange", () => {
-    clearTimeout(healthTimer);
-    healthTimer = setTimeout(() => api.health().then((h) => { state.health = h; renderSources(h); }).catch(() => {}), 4000);
-  });
+  onActivity(onSourceActivity);
 
   startRouter({ api });
   loadLibraryIndex();

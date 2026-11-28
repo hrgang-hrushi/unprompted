@@ -45,7 +45,7 @@ export default {
             <h2 class="section-title" id="stories-title">Top AI stories</h2>
             <a class="section-link" href="#/news">All news ${icon("arrow-right", "i-sm")}</a>
           </div>
-          <div data-stories aria-live="polite"></div>
+          <div data-stories></div>
         </section>
 
         <aside class="today-aside" aria-label="Your activity">
@@ -54,14 +54,14 @@ export default {
               <h2 class="panel-title" id="lib-snap-title">${icon("library", "i-sm")}Your library</h2>
               <a class="section-link" href="#/library">Open ${icon("arrow-right", "i-sm")}</a>
             </div>
-            <div data-lib aria-live="polite"></div>
+            <div data-lib></div>
           </section>
           <section class="panel" aria-labelledby="pulse-title">
             <div class="panel-head">
               <h2 class="panel-title" id="pulse-title">${icon("community", "i-sm")}Community pulse</h2>
               <a class="section-link" href="#/community">Join in ${icon("arrow-right", "i-sm")}</a>
             </div>
-            <div data-pulse aria-live="polite"></div>
+            <div data-pulse></div>
           </section>
         </aside>
       </div>
@@ -71,7 +71,7 @@ export default {
           <h2 class="section-title" id="tuts-title">Fresh tutorials</h2>
           <a class="section-link" href="${hrefFor("search", { q: "tutorial", type: "tutorial", sort: "recent" })}">More tutorials ${icon("arrow-right", "i-sm")}</a>
         </div>
-        <div data-tuts aria-live="polite"></div>
+        <div data-tuts></div>
       </section>
     `);
 

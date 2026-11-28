@@ -1,8 +1,9 @@
 // Library: collections sidebar (create/rename inline), status filter, inline notes,
-// move between collections, delete with undo.
+// move between collections, delete with undo. Row controls appear on hover/focus on
+// desktop and live behind a "⋯" sheet on narrow screens.
 import { html, icon, setHTML, relTime, fullDate, storage, debounce } from "../util.js";
 import { api } from "../api.js";
-import { skeletonRows, emptyState, errorState, toast, errorToast, announce } from "../ui.js";
+import { skeletonRows, emptyState, errorState, toast, errorToast, announce, makeDialog, openDialog } from "../ui.js";
 import { navigate, hrefFor } from "../router.js";
 import { resourceCard, register } from "../cards.js";
 import { setLibrary, markUnsaved, markSaved } from "../store.js";
@@ -22,6 +23,7 @@ export default {
     let renaming = null;
     let creating = false;
     let loaded = false;
+    let sheet = null;
 
     setHTML(root, html`
       <header class="page-head">
@@ -31,15 +33,19 @@ export default {
         </div>
       </header>
       <div class="lib" data-lib>
-        <nav class="lib-side" aria-label="Collections" data-side></nav>
-        <section class="lib-main" aria-label="Saved items">
+        <nav class="lib-side" aria-label="Collections" data-side>
+          <div class="side-skel" aria-hidden="true">${[70, 55, 62, 48].map((w) => html`<div class="sk sk-line" style="width:${w}%"></div>`)}</div>
+        </nav>
+        <section class="lib-main" aria-labelledby="lib-list-title">
+          <h2 class="sr-only" id="lib-list-title" tabindex="-1">Saved items</h2>
           <div class="lib-tools" data-tools></div>
-          <div data-list aria-live="polite">${skeletonRows(4)}</div>
+          <div data-list>${skeletonRows(4)}</div>
         </section>
       </div>`);
     const side = root.querySelector("[data-side]");
     const tools = root.querySelector("[data-tools]");
     const list = root.querySelector("[data-list]");
+    const listTitle = root.querySelector("#lib-list-title");
 
     const allCollections = () => {
       const m = new Map();
@@ -76,13 +82,13 @@ export default {
             </form></li>` : html`<li class="coll-row">
               <a class="coll" href="${hrefFor("library", { c: c.name, status })}" data-fk="c-${c.name}" ${coll === c.name ? html`aria-current="page"` : ""}>
                 ${icon(c.name === "Inbox" ? "inbox" : "folder", "i-sm")}<span class="coll-name">${c.name}</span><span class="coll-count">${c.count}</span></a>
-              ${c.name !== "Inbox" ? html`<button type="button" class="coll-rename" data-rename="${c.name}" aria-label="Rename ${c.name}">${icon("pencil", "i-xs")}</button>` : ""}
+              ${c.name !== "Inbox" ? html`<button type="button" class="coll-rename" data-rename="${c.name}" data-fk="r-${c.name}" aria-label="Rename ${c.name}">${icon("pencil", "i-xs")}</button>` : ""}
             </li>`)}
         </ul>
         ${creating ? html`<form class="coll-edit" data-create-form>
             <label class="sr-only" for="new-coll">New collection name</label>
             <input id="new-coll" class="input" placeholder="Name it, then press Enter" maxlength="40" required>
-          </form>` : html`<button type="button" class="coll-new" data-create data-fk="c-new">${icon("plus", "i-sm")}New collection</button>`}`);
+          </form>` : html`<button type="button" class="coll-new" data-create data-fk="c-new">${icon("plus", "i-sm")}<span class="coll-new-label">New collection</span></button>`}`);
       const r = side.querySelector("[data-rename-form] input") || side.querySelector("[data-create-form] input");
       if (r) { r.focus(); r.select(); }
     }
@@ -96,11 +102,15 @@ export default {
           <label class="sr-only" for="lib-filter">Filter your library</label>
           <input id="lib-filter" type="search" placeholder="Filter by title, note or tag" value="${filter}" data-fk="filter" autocomplete="off">
         </div>
-        <div class="seg" role="radiogroup" aria-label="Status">
+        <div class="seg" role="radiogroup" aria-label="Show status">
           <button type="button" role="radio" data-status="" data-fk="s-all" aria-checked="${!status ? "true" : "false"}">All <span class="seg-count">${base.length}</span></button>
           ${STATUSES.map(([s, l]) => html`<button type="button" role="radio" data-status="${s}" data-fk="s-${s}" aria-checked="${status === s ? "true" : "false"}">${l} <span class="seg-count">${n(s)}</span></button>`)}
         </div>`);
-      tools.querySelector("#lib-filter").addEventListener("input", debounce((e) => { filter = e.target.value.trim(); withFocus(() => { renderTools(); renderList(); }); }, 120));
+      tools.querySelector("#lib-filter").addEventListener("input", debounce((e) => {
+        filter = e.target.value.trim();
+        withFocus(() => { renderTools(); renderList(); });
+        announce(`${visible().length} ${visible().length === 1 ? "item" : "items"} shown`);
+      }, 200));
     }
 
     function noteTpl(i) {
@@ -114,7 +124,7 @@ export default {
         </div>`;
       }
       return i.note
-        ? html`<button type="button" class="note note--view" data-note-edit="${i.id}" data-fk="n-${i.id}" aria-label="Edit note">${icon("pencil", "i-xs")}<span>${i.note}</span></button>`
+        ? html`<button type="button" class="note note--view" data-note-edit="${i.id}" data-fk="n-${i.id}"><span class="sr-only">Edit note: </span><span class="note-text">${i.note}</span>${icon("pencil", "i-xs note-pencil")}</button>`
         : html`<button type="button" class="note-add" data-note-edit="${i.id}" data-fk="n-${i.id}">${icon("plus", "i-xs")}Add a note</button>`;
     }
 
@@ -122,19 +132,23 @@ export default {
       const cols = allCollections();
       return html`<li class="saved" data-id="${i.id}" data-status="${i.status}">
         ${resourceCard(i.resource, idx, { actions: false })}
-        <div class="saved-tools">
-          <div class="seg seg--sm status-seg" role="radiogroup" aria-label="Reading status for ${i.resource.title}">
-            ${STATUSES.map(([s, l]) => html`<button type="button" role="radio" data-set-status="${s}" data-item="${i.id}" data-fk="st-${i.id}-${s}" aria-checked="${i.status === s ? "true" : "false"}">${s === "done" ? icon("check", "i-xs") : ""}${l}</button>`)}
+        <div class="saved-foot">
+          <span class="status-pill" data-s="${i.status}"><i aria-hidden="true"></i>${STATUS_LABEL[i.status]}</span>
+          <span class="saved-where">${icon("folder", "i-xs")}${i.collection}</span>
+          <span class="saved-when">Saved <time datetime="${i.savedAt}" title="${fullDate(i.savedAt)}">${relTime(i.savedAt)}</time></span>
+          <div class="saved-tools">
+            <div class="seg seg--sm status-seg" role="radiogroup" aria-label="Reading status for ${i.resource.title}">
+              ${STATUSES.map(([s, l]) => html`<button type="button" role="radio" data-set-status="${s}" data-item="${i.id}" data-fk="st-${i.id}-${s}" aria-checked="${i.status === s ? "true" : "false"}">${l}</button>`)}
+            </div>
+            <label class="move">
+              <span class="sr-only">Move ${i.resource.title} to collection</span>
+              <select class="select select--sm" data-move="${i.id}" data-fk="mv-${i.id}">
+                ${cols.map((c) => html`<option value="${c.name}" ${c.name === i.collection ? html`selected` : ""}>${c.name}</option>`)}
+              </select>
+            </label>
+            <button type="button" class="act act--danger" data-delete="${i.id}" data-fk="del-${i.id}" aria-label="Delete ${i.resource.title} from library">${icon("trash")}</button>
           </div>
-          <label class="move">
-            <span class="sr-only">Move ${i.resource.title} to collection</span>
-            ${icon("folder", "i-xs")}
-            <select class="select select--sm" data-move="${i.id}" data-fk="mv-${i.id}">
-              ${cols.map((c) => html`<option value="${c.name}" ${c.name === i.collection ? html`selected` : ""}>${c.name}</option>`)}
-            </select>
-          </label>
-          <span class="saved-when muted">Saved <time datetime="${i.savedAt}" title="${fullDate(i.savedAt)}">${relTime(i.savedAt)}</time></span>
-          <button type="button" class="act act--danger" data-delete="${i.id}" data-fk="del-${i.id}" aria-label="Delete ${i.resource.title} from library">${icon("trash")}</button>
+          <button type="button" class="act saved-more" data-more="${i.id}" data-fk="more-${i.id}" aria-haspopup="dialog" aria-label="Options for ${i.resource.title}">${icon("more")}</button>
         </div>
         ${noteTpl(i)}
       </li>`;
@@ -176,7 +190,9 @@ export default {
         setLibrary(items);
         loaded = true;
         renderAll();
+        announce(`${items.length} saved ${items.length === 1 ? "item" : "items"}`);
       } catch (err) {
+        setHTML(side, "");
         setHTML(list, errorState(err));
         list.querySelector("[data-retry]")?.addEventListener("click", () => { setHTML(list, skeletonRows(4)); load(); });
       }
@@ -186,6 +202,7 @@ export default {
       const before = { collection: i.collection, note: i.note, status: i.status };
       Object.assign(i, change);
       renderAll();
+      if (change.status) announce(`Marked ${STATUS_LABEL[change.status].toLowerCase()}`);
       try {
         const updated = await api.updateSaved(i.id, change);
         Object.assign(i, updated);
@@ -197,26 +214,37 @@ export default {
       }
     }
 
+    function focusAfterRemoval(idx) {
+      const rows = [...list.querySelectorAll(".saved")];
+      const target = rows[idx] || rows[idx - 1];
+      const link = target?.querySelector(".res-title a");
+      (link || listTitle).focus();
+    }
+
     async function remove(i) {
       const idx = items.indexOf(i);
+      const rowIdx = visible().indexOf(i);
       items.splice(idx, 1);
       markUnsaved(i.resource.url);
       renderAll();
-      announce(`Deleted ${i.resource.title}`);
+      focusAfterRemoval(rowIdx);
       try {
         await api.deleteSaved(i.id);
         toast("Deleted from your library", {
           detail: i.resource.title,
-          duration: 6000,
+          fallbackFocus: () => listTitle,
           action: {
             label: "Undo",
+            fallbackFocus: () => listTitle,
             run: async () => {
               try {
-                let restored = await api.save(i.resource, { collection: i.collection, note: i.note });
-                if (i.status !== "to-read") restored = await api.updateSaved(restored.id, { status: i.status });
-                items.splice(Math.min(idx, items.length), 0, { ...restored, savedAt: i.savedAt });
+                // Restore exactly: same collection, note, status and original save time.
+                let restored = await api.save(i.resource, { collection: i.collection, note: i.note, status: i.status, savedAt: i.savedAt });
+                if (restored.status !== i.status) restored = await api.updateSaved(restored.id, { status: i.status });
+                items.splice(Math.min(idx, items.length), 0, restored);
                 markSaved(i.resource.url, restored.id);
                 renderAll();
+                root.querySelector(`.saved[data-id="${CSS.escape(restored.id)}"] .res-title a`)?.focus();
                 toast("Restored", { kind: "info", duration: 2000 });
               } catch (err) { errorToast(err, "Couldn't restore it."); }
             },
@@ -233,7 +261,7 @@ export default {
     async function renameCollection(from, to) {
       to = to.trim();
       renaming = null;
-      if (!to || to === from) { renderAll(); return; }
+      if (!to || to === from) { renderAll(); root.querySelector(`[data-fk="c-${CSS.escape(from)}"]`)?.focus(); return; }
       if (allCollections().some((c) => c.name.toLowerCase() === to.toLowerCase())) {
         toast(`You already have a collection called ${to}`, { kind: "error", detail: "Pick a different name." });
         renaming = from; renderAll(); return;
@@ -246,6 +274,7 @@ export default {
       affected.forEach((i) => { i.collection = to; });
       if (coll === from) { coll = to; history.replaceState(null, "", hrefFor("library", { c: to, status })); }
       renderAll();
+      root.querySelector(`[data-fk="c-${CSS.escape(to)}"]`)?.focus();
       try {
         await Promise.all(affected.map((i) => api.updateSaved(i.id, { collection: to })));
         toast(`Renamed to ${to}`, { duration: 2400 });
@@ -254,6 +283,38 @@ export default {
         renderAll();
         errorToast(err, "Couldn't rename that collection.");
       }
+    }
+
+    // ---- mobile options sheet
+    function openSheet(id) {
+      const i = items.find((x) => x.id === id);
+      if (!i) return;
+      const tpl = () => html`
+        <div class="dialog-head">
+          <div><h2 class="dialog-title" id="sheet-title">Item options</h2><p class="dialog-sub">${i.resource.title}</p></div>
+          <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close">${icon("x")}</button>
+        </div>
+        <div class="dialog-body">
+          <div class="field"><span class="field-label" id="sheet-status">Reading status</span>
+            <div class="seg sheet-seg" role="radiogroup" aria-labelledby="sheet-status">
+              ${STATUSES.map(([s, l]) => html`<button type="button" role="radio" data-sheet-status="${s}" aria-checked="${i.status === s ? "true" : "false"}">${l}</button>`)}
+            </div></div>
+          <div class="field"><label class="field-label" for="sheet-move">Collection</label>
+            <select class="select" id="sheet-move">${allCollections().map((c) => html`<option value="${c.name}" ${c.name === i.collection ? html`selected` : ""}>${c.name}</option>`)}</select></div>
+          <button type="button" class="btn btn--danger" data-sheet-delete>${icon("trash", "i-sm")}Delete from library</button>
+        </div>`;
+      const dlg = makeDialog("dialog sheet", tpl(), "sheet-title");
+      sheet = openDialog(dlg, { initialFocus: '[aria-checked="true"]', onClose: () => { sheet = null; } });
+      dlg.addEventListener("click", (e) => {
+        if (e.target.closest("[data-close]")) sheet.close();
+        const st = e.target.closest("[data-sheet-status]");
+        if (st && i.status !== st.dataset.sheetStatus) {
+          patch(i, { status: st.dataset.sheetStatus });
+          dlg.querySelectorAll("[data-sheet-status]").forEach((b) => b.setAttribute("aria-checked", String(b === st)));
+        }
+        if (e.target.closest("[data-sheet-delete]")) { sheet.close({ restore: false }); remove(i); }
+      });
+      dlg.querySelector("#sheet-move").addEventListener("change", (e) => patch(i, { collection: e.target.value }, { successMsg: `Moved to ${e.target.value}` }));
     }
 
     // ---- events
@@ -265,6 +326,8 @@ export default {
       if (ss) { const i = items.find((x) => x.id === ss.dataset.item); if (i && i.status !== ss.dataset.setStatus) patch(i, { status: ss.dataset.setStatus }); return; }
       const del = t.closest("[data-delete]");
       if (del) { const i = items.find((x) => x.id === del.dataset.delete); if (i) remove(i); return; }
+      const more = t.closest("[data-more]");
+      if (more) { openSheet(more.dataset.more); return; }
       const ne = t.closest("[data-note-edit]");
       if (ne) { editingNote = ne.dataset.noteEdit; renderList(); return; }
       const nc = t.closest("[data-note-cancel]");
@@ -282,7 +345,7 @@ export default {
       if (!i || !ta) return;
       const v = ta.value.trim();
       editingNote = null;
-      if (v === i.note) { renderList(); return; }
+      if (v === i.note) { renderList(); root.querySelector(`[data-fk="n-${CSS.escape(id)}"]`)?.focus(); return; }
       patch(i, { note: v }, { successMsg: v ? "Note saved" : "Note removed" });
       requestAnimationFrame(() => root.querySelector(`[data-fk="n-${CSS.escape(id)}"]`)?.focus());
     }
@@ -293,8 +356,13 @@ export default {
         if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveNote(ta.dataset.noteInput); }
         if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); const id = ta.dataset.noteInput; editingNote = null; renderList(); root.querySelector(`[data-fk="n-${CSS.escape(id)}"]`)?.focus(); }
       }
-      const edit = e.target.closest(".coll-edit input");
-      if (edit && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); renaming = null; creating = false; renderSide(); }
+      const edit = e.target.closest(".coll-edit");
+      if (edit && e.key === "Escape") {
+        e.preventDefault(); e.stopPropagation();
+        const name = edit.dataset.renameForm;
+        renaming = null; creating = false; renderSide();
+        root.querySelector(name ? `[data-fk="c-${CSS.escape(name)}"]` : '[data-fk="c-new"]')?.focus();
+      }
     });
     root.addEventListener("change", (e) => {
       const mv = e.target.closest("[data-move]");
@@ -318,13 +386,14 @@ export default {
         }
         navigate("library", { c: name }, { replace: true });
         renderAll();
+        root.querySelector(`[data-fk="c-${CSS.escape(name)}"]`)?.focus();
       }
     });
     side.addEventListener("focusout", (e) => {
       const f = e.target.closest(".coll-edit");
       if (!f) return;
       setTimeout(() => {
-        if (side.contains(document.activeElement)) return;
+        if (!f.isConnected || side.contains(document.activeElement)) return;
         if (f.matches("[data-rename-form]")) renameCollection(f.dataset.renameForm, f.querySelector("input").value);
         else if (creating) { creating = false; renderSide(); }
       }, 0);
@@ -337,7 +406,9 @@ export default {
         coll = p.get("c") || "";
         status = p.get("status") || "";
         renderAll();
+        if (loaded) announce(`${visible().length} ${visible().length === 1 ? "item" : "items"} shown`);
       },
+      destroy() { sheet?.close({ restore: false }); },
     };
   },
 };

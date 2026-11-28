@@ -160,8 +160,8 @@ async function distill(body) {
     siteName: known ? (known.source === "Official Docs" ? host : known.source) : art.siteName === "Applied ML Notes" ? host : art.siteName,
     description: known?.summary || art.description,
     author: known?.author || art.author,
-    readingMinutes: Math.max(1, Math.round(words / 230)),
-    wordCount: words,
+    readingMinutes: known?.meta?.readingMinutes || Math.max(1, Math.round(words / 230)),
+    wordCount: known?.meta?.readingMinutes ? known.meta.readingMinutes * 230 : words,
     headings,
     keyPoints,
     blocks: clone(art.blocks),
@@ -189,7 +189,8 @@ async function saveToLibrary(body) {
   if (!r || !r.url || !r.title) fail(400, "INVALID_INPUT", "That item is missing a title or link.", "Try saving it again from the search results.");
   const dupe = state.library.find((l) => normalizeUrl(l.resource.url) === normalizeUrl(r.url));
   if (dupe) fail(409, "DUPLICATE", "Already in your library.", `It's in ${dupe.collection}.`);
-  const item = { id: "lib-" + ++state.seq, resource: clone(r), savedAt: new Date().toISOString(), collection: (body.collection || "Inbox").trim() || "Inbox", note: body.note || "", status: "to-read" };
+  if (body.status != null && !["to-read", "in-progress", "done"].includes(body.status)) fail(400, "INVALID_INPUT", "Status must be to-read, in-progress or done.", "");
+  const item = { id: "lib-" + ++state.seq, resource: clone(r), savedAt: body.savedAt || new Date().toISOString(), collection: (body.collection || "Inbox").trim() || "Inbox", note: body.note || "", status: body.status || "to-read" };
   state.library.unshift(item);
   persist();
   return { __status: 201, ...clone(item) };

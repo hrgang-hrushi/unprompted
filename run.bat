@@ -11,14 +11,22 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if exist out rmdir /s /q out
-mkdir out
-dir /s /b src\*.java > out\sources.txt
-javac --release 17 -encoding UTF-8 -Xlint:all -d out @out\sources.txt
-if errorlevel 1 exit /b 1
+rem Compile into a temporary folder first, then copy over out\ (out\ is never deleted,
+rem so a running server keeps working and a failed compile keeps the previous build).
+set "BUILD=%TEMP%\unprompted-build-%RANDOM%%RANDOM%"
+mkdir "%BUILD%"
+dir /s /b src\*.java > "%BUILD%\sources.txt"
+javac --release 17 -encoding UTF-8 -Xlint:all -d "%BUILD%\classes" @"%BUILD%\sources.txt"
+if errorlevel 1 (
+  rmdir /s /q "%BUILD%"
+  exit /b 1
+)
+if not exist out mkdir out
+xcopy /e /i /y /q "%BUILD%\classes" out >nul
+rmdir /s /q "%BUILD%"
 
 if /i "%~1"=="test" (
-  mkdir out\test
+  if not exist out\test mkdir out\test
   javac --release 17 -encoding UTF-8 -Xlint:all -cp out -d out\test test\TestRunner.java
   if errorlevel 1 exit /b 1
   java -cp "out;out\test" TestRunner

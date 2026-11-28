@@ -9,9 +9,12 @@ import com.unprompted.model.Repository;
 import com.unprompted.model.Resource;
 import com.unprompted.model.Tutorial;
 import com.unprompted.model.User;
+import com.unprompted.service.CommunityService;
 import com.unprompted.service.DistillService;
 import com.unprompted.service.LibraryService;
 import com.unprompted.service.SearchService;
+import com.unprompted.service.UserService;
+import com.unprompted.source.DevToSource;
 import com.unprompted.util.Json;
 import com.unprompted.util.JsonStore;
 import com.unprompted.util.Text;
@@ -327,6 +330,65 @@ public class TestRunner {
             badStatus = ex.getHttpStatus() == 400;
         }
         check("Library: an unknown status is rejected with 400", badStatus);
+
+        // "Undo delete": re-adding with the old savedAt/status/note puts it back exactly, in its old place.
+        Map<String, Object> restore = new LinkedHashMap<>();
+        restore.put("resource", sampleResources().get(4).toJson());
+        restore.put("collection", "Inbox");
+        restore.put("note", "kept");
+        restore.put("status", "done");
+        restore.put("savedAt", "2025-01-02T03:04:05Z");
+        reloaded.add(restore);
+        Map<String, Object> last = Json.asObject(Json.asList(reloaded.list().get("items")).get(1));
+        check("Library: POST with savedAt/status/note restores the item in its old (older) position",
+                "2025-01-02T03:04:05Z".equals(String.valueOf(last.get("savedAt"))) && "done".equals(last.get("status"))
+                        && "kept".equals(last.get("note")));
+
+        int rejectedTimes = 0;
+        String[] badTimes = {"yesterday", "2999-01-01T00:00:00Z"};
+        for (String time : badTimes) {
+            Map<String, Object> bad = new LinkedHashMap<>();
+            bad.put("resource", sampleResources().get(3).toJson());
+            bad.put("savedAt", time);
+            try {
+                reloaded.add(bad);
+            } catch (InvalidInputException ex) {
+                rejectedTimes++;
+            }
+        }
+        check("Library: an unreadable or future savedAt is rejected with 400", rejectedTimes == badTimes.length);
+
+        Map<String, Object> wrongType = new LinkedHashMap<>();
+        wrongType.put("note", 42);
+        boolean noteRejected = false;
+        try {
+            String id = (String) Json.asObject(Json.asList(reloaded.list().get("items")).get(0)).get("id");
+            reloaded.update(id, wrongType);
+        } catch (InvalidInputException ex) {
+            noteRejected = true;
+        }
+        check("Library: PATCH with a non-text note is rejected with 400", noteRejected);
+
+        // Community: "tags" sent as a string instead of a list is an error, not silently [].
+        UserService users = new UserService(store);
+        users.load();
+        CommunityService community = new CommunityService(store, users);
+        community.load();
+        Map<String, Object> post = new LinkedHashMap<>();
+        post.put("kind", "discovery");
+        post.put("title", "Tags as a string");
+        post.put("body", "This post sends tags the wrong way.");
+        post.put("tags", "java");
+        boolean tagsRejected = false;
+        try {
+            community.create(post);
+        } catch (InvalidInputException ex) {
+            tagsRejected = ex.getHttpStatus() == 400 && ex.getMessage().contains("tags");
+        }
+        post.put("tags", List.of("Java", "#testing"));
+        Map<String, Object> created = community.create(post);
+        check("Community: tags as a string → 400; a real list is accepted and normalised",
+                tagsRejected && List.of("java", "testing").equals(created.get("tags")));
     }
 
     // ------------------------------------------------------------------ user
@@ -386,6 +448,12 @@ public class TestRunner {
     private static void textHelpers() {
         check("Text.unescapeHtml handles named and numeric entities",
                 Text.unescapeHtml("List&lt;V&gt; &amp; &#39;x&#39; &#x2014; &rsquo;").equals("List<V> & 'x' — ’"));
+        check("Text.htmlToText: a bare <p> (Hacker News style) separates sentences",
+                Text.htmlToText("First part of the systems.<p>Earlier, we tried<br>this.").equals("First part of the systems. Earlier, we tried this."));
+        check("Level guess: tutorial / beginner / getting started words → Beginner",
+                DevToSource.guessLevel("Getting Started with Rust", new ArrayList<>(), 20).equals("Beginner")
+                        && DevToSource.guessLevel("Deep dive", new ArrayList<>(List.of("tutorial")), 20).equals("Beginner")
+                        && DevToSource.guessLevel("Deep dive", new ArrayList<>(), 20).equals("Advanced"));
         check("Text.slug makes URL-friendly ids", Text.slug("React Server Components!").equals("react-server-components"));
     }
 }

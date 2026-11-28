@@ -4,6 +4,7 @@ import { api, getMode } from "../api.js";
 import { errorState, toast, announce } from "../ui.js";
 import { setMe, state, on } from "../store.js";
 import { getTheme, setTheme, THEME_LABELS } from "../theme.js";
+import { singleKeys } from "../shortcuts.js";
 
 
 function handleError(h) {
@@ -20,7 +21,7 @@ export default {
     let me = null;
     const offTheme = on("theme", () => paintTheme());
 
-    setHTML(root, html`<div data-profile aria-live="polite">
+    setHTML(root, html`<div data-profile>
       <div class="profile-head" aria-hidden="true"><div class="sk" style="width:72px;height:72px;border-radius:50%"></div><div class="sk-lines" style="flex:1"><div class="sk" style="height:30px;width:220px"></div><div class="sk sk-line" style="width:160px"></div></div></div>
     </div>`);
     const host = root.querySelector("[data-profile]");
@@ -41,11 +42,14 @@ export default {
           </div>
         </header>
 
-        <dl class="stats">
-          <div><dt>Saved</dt><dd class="num">${me.stats.saved}</dd><a class="section-link" href="#/library">Open library ${icon("arrow-right", "i-sm")}</a></div>
-          <div><dt>Posts</dt><dd class="num">${me.stats.posts}</dd><a class="section-link" href="#/community">See community ${icon("arrow-right", "i-sm")}</a></div>
-          <div><dt>Upvotes received</dt><dd class="num">${me.stats.votesReceived}</dd><span class="muted stat-note">From people who found your posts useful</span></div>
-        </dl>
+        <ul class="stats" aria-label="Your activity">
+          <li><span class="stat-label">Saved</span><b class="stat-num num">${me.stats.saved}</b>
+            ${me.stats.saved ? html`<a class="section-link" href="#/library">Open library ${icon("arrow-right", "i-sm")}</a>` : html`<a class="section-link" href="#/search">Find something to keep ${icon("arrow-right", "i-sm")}</a>`}</li>
+          <li><span class="stat-label">Posts</span><b class="stat-num num">${me.stats.posts}</b>
+            ${me.stats.posts ? html`<a class="section-link" href="#/community">See community ${icon("arrow-right", "i-sm")}</a>` : html`<button type="button" class="section-link" data-first-post>Share your first find ${icon("arrow-right", "i-sm")}</button>`}</li>
+          <li><span class="stat-label">Upvotes received</span><b class="stat-num num">${me.stats.votesReceived}</b>
+            <span class="muted stat-note">${me.stats.votesReceived ? "From people who found your posts useful" : "Votes show up once people find your posts useful"}</span></li>
+        </ul>
 
         <div class="settings">
           <section class="setting" aria-labelledby="set-you">
@@ -64,7 +68,7 @@ export default {
                 <p class="field-error" id="p-handle-err" data-err="handle" hidden></p>
               </div>
               <div class="setting-actions">
-                <button type="submit" class="btn btn--primary" data-save disabled>Save changes</button>
+                <button type="submit" class="btn btn--ghost btn--quiet" data-save disabled>Save changes</button>
                 <button type="button" class="btn btn--ghost" data-reset hidden>Discard</button>
               </div>
             </form>
@@ -86,6 +90,10 @@ export default {
             <div class="setting-intro"><h2 class="setting-title" id="set-keys">Keyboard</h2><p class="muted">Get around without the mouse.</p></div>
             <div class="setting-body">
               <p class="key-inline"><kbd>${isMac ? "⌘" : "Ctrl"}</kbd><kbd>K</kbd> opens commands, <kbd>/</kbd> jumps to search, <kbd>G</kbd> then a letter switches pages.</p>
+              <div class="switch-row">
+                <button type="button" class="switch" role="switch" aria-labelledby="single-keys-label" data-single-keys aria-checked="${singleKeys.get() ? "true" : "false"}" aria-describedby="single-keys-help"><span class="switch-knob" aria-hidden="true"></span></button>
+                <div><p class="switch-label" id="single-keys-label">Single-key shortcuts</p><p class="field-help" id="single-keys-help">Turn off if you use speech input or keep hitting keys by accident. <kbd>${isMac ? "⌘" : "Ctrl"}</kbd><kbd>K</kbd> keeps working.</p></div>
+              </div>
               <button type="button" class="btn" data-action="shortcuts">${icon("keyboard", "i-sm")}See all shortcuts</button>
             </div>
           </section>
@@ -119,6 +127,10 @@ export default {
         });
         const dirty = name !== me.name || handle !== me.handle;
         save.disabled = !dirty || !!errs.name || !!errs.handle;
+        // Ghost until there's something to save, then the primary action.
+        save.classList.toggle("btn--primary", dirty);
+        save.classList.toggle("btn--ghost", !dirty);
+        save.classList.toggle("btn--quiet", !dirty);
         reset.hidden = !dirty;
         return errs;
       };
@@ -151,6 +163,15 @@ export default {
     }
 
     host.addEventListener("click", (e) => {
+      const sk = e.target.closest("[data-single-keys]");
+      if (sk) {
+        const on = sk.getAttribute("aria-checked") !== "true";
+        singleKeys.set(on);
+        sk.setAttribute("aria-checked", String(on));
+        toast(on ? "Single-key shortcuts on" : "Single-key shortcuts off", { kind: "info", duration: 2200 });
+        return;
+      }
+      if (e.target.closest("[data-first-post]")) { import("./community.js").then((m) => { location.hash = "#/community"; setTimeout(() => m.openCompose(), 80); }); return; }
       const t = e.target.closest("[data-theme-opt]");
       if (t) { setTheme(t.dataset.themeOpt); paintTheme(); }
     });

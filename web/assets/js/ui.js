@@ -1,53 +1,94 @@
-// Shared UI primitives: toasts, dialogs, async states (skeleton / empty / error), banners.
-import { html, icon, raw, setHTML, $, relTime, fullDate, prefersReducedMotion } from "./util.js";
+// Shared UI primitives: toasts, dialogs, async states (skeleton / empty / error), banners,
+// roving focus for radio groups.
+import { html, icon, raw, setHTML, $, $$, relTime, fullDate, prefersReducedMotion } from "./util.js";
 
 // ---------------------------------------------------------------- announcer
+let announceTimer;
 export function announce(msg) {
   const el = $("[data-announcer]");
   if (!el) return;
+  clearTimeout(announceTimer);
   el.textContent = "";
-  setTimeout(() => { el.textContent = msg; }, 30);
+  announceTimer = setTimeout(() => { el.textContent = msg; }, 60);
+}
+
+// ---------------------------------------------------------------- focus helpers
+export function focusEl(el) {
+  if (!el || !el.isConnected) return false;
+  el.focus({ preventScroll: false });
+  return document.activeElement === el;
 }
 
 // ---------------------------------------------------------------- toasts
 const MAX_TOASTS = 3;
+let lastUndo = null; // { run, close }
+
+/** Run the most recent Undo (used by Ctrl/⌘+Z). Returns true if something ran. */
+export function runLastUndo() {
+  if (!lastUndo) return false;
+  const u = lastUndo;
+  lastUndo = null;
+  u.close();
+  u.run();
+  return true;
+}
+
 /**
- * toast("Saved to Inbox", { action: { label: "Undo", run }, kind: "success"|"error"|"info", detail, duration })
+ * toast("Saved to Inbox", { action: { label: "Undo", run }, kind, detail, duration, returnFocus })
+ * Toasts with an action stay at least 10s and pause while hovered or focused. After the
+ * action runs, focus returns to `returnFocus` (default: whatever was focused when the
+ * toast appeared) so keyboard users don't land on <body>.
  */
-export function toast(message, { action, kind = "success", detail = "", duration = 5000 } = {}) {
+export function toast(message, { action, kind = "success", detail = "", duration = 5000, returnFocus } = {}) {
   const host = $("[data-toasts]");
+  const opener = returnFocus || (document.activeElement !== document.body ? document.activeElement : null);
   const el = document.createElement("div");
   el.className = "toast";
   el.dataset.kind = kind;
   el.setAttribute("role", kind === "error" ? "alert" : "status");
   const ic = kind === "error" ? "alert" : kind === "info" ? "pulse" : "check-circle";
+  const isUndo = action && /undo/i.test(action.label);
   setHTML(el, html`${icon(ic)}<div class="toast-msg">${message}${detail ? html`<small>${detail}</small>` : ""}</div>
-    ${action ? html`<button type="button" class="toast-action">${action.label}</button>` : ""}
+    ${action ? html`<button type="button" class="toast-action">${action.label}${isUndo ? html`<kbd class="toast-kbd" aria-hidden="true">${navigator.platform.includes("Mac") ? "⌘Z" : "Ctrl Z"}</kbd>` : ""}</button>` : ""}
     <button type="button" class="toast-close" aria-label="Dismiss">${icon("x", "i-sm")}</button>`);
+  if (action) duration = Math.max(duration, 10000);
   let timer;
-  const close = () => {
+  const handle = { close, el };
+  function close() {
     clearTimeout(timer);
+    if (lastUndo && lastUndo.close === close) lastUndo = null;
     if (!el.isConnected) return;
+    const hadFocus = el.contains(document.activeElement);
     el.classList.add("is-leaving");
     setTimeout(() => el.remove(), prefersReducedMotion() ? 0 : 200);
-  };
+    if (hadFocus && opener) focusEl(opener);
+  }
   const arm = () => { clearTimeout(timer); timer = setTimeout(close, duration); };
   el.querySelector(".toast-close").addEventListener("click", close);
-  el.querySelector(".toast-action")?.addEventListener("click", () => { close(); action.run(); });
+  el.querySelector(".toast-action")?.addEventListener("click", () => {
+    close();
+    action.run();
+    requestAnimationFrame(() => { if (!focusEl(opener) && action.fallbackFocus) focusEl(action.fallbackFocus()); });
+  });
   el.addEventListener("mouseenter", () => clearTimeout(timer));
   el.addEventListener("mouseleave", arm);
   el.addEventListener("focusin", () => clearTimeout(timer));
-  el.addEventListener("focusout", arm);
+  el.addEventListener("focusout", (e) => { if (!el.contains(e.relatedTarget)) arm(); });
   host.append(el);
   while (host.children.length > MAX_TOASTS) host.firstElementChild.remove();
+  if (isUndo) lastUndo = { run: action.run, close };
   arm();
-  return { close };
+  return handle;
 }
 export const errorToast = (err, fallback = "That didn't work.") =>
   toast(err?.message || fallback, { kind: "error", detail: err?.hint || "", duration: 7000 });
 
 // ---------------------------------------------------------------- dialogs
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const openDialogs = new Set();
+
+/** Close every open dialog (on route change). Focus is left to the router. */
+export function closeAllDialogs() { [...openDialogs].forEach((d) => d.close({ restore: false })); }
 
 /** Open a <dialog> modally with a focus trap; restores focus to the opener on close. */
 export function openDialog(dlg, { initialFocus, onClose } = {}) {
@@ -56,11 +97,11 @@ export function openDialog(dlg, { initialFocus, onClose } = {}) {
   dlg.showModal();
   const trap = (e) => {
     if (e.key !== "Tab") return;
-    const items = [...dlg.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null || n === document.activeElement);
-    if (!items.length) return;
+    const items = [...dlg.querySelectorAll(FOCUSABLE)].filter((n) => n.getClientRects().length);
+    if (!items.length) { e.preventDefault(); return; }
     const first = items[0], last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    if (e.shiftKey && (document.activeElement === first || !dlg.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !dlg.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
   };
   const onCancel = (e) => { e.preventDefault(); close(); };
   const onBackdrop = (e) => { if (e.target === dlg) close(); };
@@ -68,24 +109,35 @@ export function openDialog(dlg, { initialFocus, onClose } = {}) {
   dlg.addEventListener("cancel", onCancel);
   dlg.addEventListener("mousedown", onBackdrop);
   let closed = false;
-  function close() {
+  const hashAtOpen = location.hash;
+  const inst = { close, el: dlg };
+  openDialogs.add(inst);
+  function close({ restore = true } = {}) {
     if (closed) return;
     closed = true;
+    openDialogs.delete(inst);
     dlg.removeEventListener("keydown", trap);
     dlg.removeEventListener("cancel", onCancel);
     dlg.removeEventListener("mousedown", onBackdrop);
     const finish = () => {
       dlg.classList.remove("is-closing");
-      dlg.close();
+      // Native <dialog>.close() moves focus back to whatever had it at showModal().
+      // If something else (the router) has focused an element since, keep it there.
+      const movedTo = document.activeElement;
+      if (dlg.open) dlg.close();
+      if (movedTo && movedTo !== document.body && !dlg.contains(movedTo) && movedTo.isConnected) movedTo.focus({ preventScroll: true });
       dlg.remove();
       onClose?.();
-      if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus();
+      // Only restore when it makes sense: the opener still exists, isn't <body>, and
+      // nothing else (e.g. the router after a palette command) has moved focus on.
+      const lost = !document.activeElement || document.activeElement === document.body || dlg.contains(document.activeElement);
+      if (restore && location.hash === hashAtOpen && opener && opener !== document.body && opener.isConnected && lost) opener.focus();
     };
-    if (prefersReducedMotion()) finish();
+    if (prefersReducedMotion() || !restore) finish();
     else { dlg.classList.add("is-closing"); setTimeout(finish, 130); }
   }
   requestAnimationFrame(() => (initialFocus ? dlg.querySelector(initialFocus) : dlg.querySelector(FOCUSABLE))?.focus());
-  return { close, el: dlg };
+  return inst;
 }
 
 export function makeDialog(className, content, label) {
@@ -94,6 +146,47 @@ export function makeDialog(className, content, label) {
   if (label) dlg.setAttribute("aria-labelledby", label);
   setHTML(dlg, content);
   return dlg;
+}
+
+// ---------------------------------------------------------------- radio groups
+// Every [role=radiogroup] gets roving tabindex (one tab stop) and arrow-key movement.
+function syncRoving(root = document) {
+  $$('[role="radiogroup"]', root).forEach((g) => {
+    const radios = $$('[role="radio"]', g);
+    const checked = radios.find((r) => r.getAttribute("aria-checked") === "true") || radios[0];
+    radios.forEach((r) => r.setAttribute("tabindex", r === checked ? "0" : "-1"));
+  });
+}
+export function initRadioGroups() {
+  let queued = false;
+  const mo = new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; syncRoving(); });
+  });
+  mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-checked"] });
+  syncRoving();
+  document.addEventListener("keydown", (e) => {
+    const r = e.target.closest?.('[role="radio"]');
+    if (!r || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const g = r.closest('[role="radiogroup"]');
+    if (!g) return;
+    const radios = $$('[role="radio"]', g).filter((x) => !x.disabled);
+    let i = radios.indexOf(r);
+    if (e.key === "Home") i = 0;
+    else if (e.key === "End") i = radios.length - 1;
+    else i = (i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1) + radios.length) % radios.length;
+    e.preventDefault();
+    const next = radios[i];
+    next.click();
+    // The click may re-render the group; re-find the radio by its data and focus it.
+    requestAnimationFrame(() => {
+      if (next.isConnected) { next.focus(); return; }
+      const key = [...next.attributes].find((a) => a.name.startsWith("data-") && a.name !== "data-fk");
+      const again = key && document.querySelector(`[role="radio"][${key.name}="${CSS.escape(key.value)}"]`);
+      again?.focus();
+    });
+  });
 }
 
 // ---------------------------------------------------------------- async states
@@ -118,16 +211,16 @@ export function emptyState({ icon: ic = "search", title, body, actions = "" }) {
   </div>`;
 }
 
-export function errorState(err, { retryLabel = "Try again", compact = false } = {}) {
+export function errorState(err, { retryLabel = "Try again" } = {}) {
   const code = err?.code && err.code !== "INTERNAL" ? err.code : err?.status ? `HTTP ${err.status}` : "";
-  return html`<div class="state state--error${compact ? " state--compact" : ""}" role="alert">
-    <div class="state-icon">${icon("alert")}</div>
+  return html`<div class="state state--error" role="alert">
+    <span class="state-erricon">${icon("alert", "i-lg")}</span>
     <h2 class="state-title">${err?.message || "That didn't load."}</h2>
     <p class="state-body">${err?.hint || "Check your connection and try again."}</p>
     <div class="state-actions">
       <button type="button" class="btn btn--primary" data-retry>${icon("refresh", "i-sm")}${retryLabel}</button>
-      ${code ? html`<span class="state-code" style="align-self:center">${code}</span>` : ""}
     </div>
+    ${code ? html`<p class="state-code">Error code ${code}</p>` : ""}
   </div>`;
 }
 
@@ -151,7 +244,7 @@ export function warningsList(warnings = []) {
  * Run an async load into a container with skeleton → content | empty | error.
  * Ignores stale responses when called again before the previous finishes.
  */
-export function loader(container, { skeleton, fetch, render, isEmpty, empty, onError }) {
+export function loader(container, { skeleton, fetch, render, isEmpty, empty, onError, announceEmpty }) {
   let token = 0;
   async function run(...args) {
     const my = ++token;
@@ -161,8 +254,10 @@ export function loader(container, { skeleton, fetch, render, isEmpty, empty, onE
       const data = await fetch(...args);
       if (my !== token) return;
       container.removeAttribute("aria-busy");
-      if (isEmpty && isEmpty(data)) setHTML(container, empty(data));
-      else render(data);
+      if (isEmpty && isEmpty(data)) {
+        setHTML(container, empty(data));
+        if (announceEmpty) announce(typeof announceEmpty === "function" ? announceEmpty(data) : announceEmpty);
+      } else render(data);
       return data;
     } catch (err) {
       if (my !== token) return;

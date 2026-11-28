@@ -18,6 +18,6 @@ public class DistillHandler {
 
     public ApiResponse distill(ApiRequest request) throws UnpromptedException, IOException {
         Map<String, Object> body = request.jsonBody();
-        return ApiResponse.ok(distill.distill(Json.getString(body, "url", "")));
+        return ApiResponse.ok(distill.distill(Json.requireString(body, "url", "")));
     }
 }

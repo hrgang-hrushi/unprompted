@@ -42,10 +42,21 @@ async function setFail(mode) {
   setTimeout(() => location.reload(), 350);
 }
 
-function matches(cmd, q) {
-  if (!q) return true;
-  const hay = (cmd.label + " " + (cmd.keywords || "")).toLowerCase();
-  return q.toLowerCase().split(/\s+/).filter(Boolean).every((t) => hay.includes(t));
+/** Simple fuzzy score: label prefix > word start > substring > keyword > subsequence. */
+function score(cmd, q) {
+  if (!q) return 1;
+  const label = cmd.label.toLowerCase();
+  const query = q.toLowerCase().trim();
+  const words = label.split(/[^a-z0-9]+/);
+  if (label.startsWith(query)) return 100;
+  if (words.some((w) => w.startsWith(query))) return 85;
+  if (label.includes(query)) return 70;
+  const toks = query.split(/\s+/).filter(Boolean);
+  const hay = label + " " + (cmd.keywords || "").toLowerCase();
+  if (toks.every((t) => hay.includes(t))) return 50;
+  let i = 0;
+  for (const ch of label) if (ch === query[i]) i++;
+  return i === query.length ? 20 : 0;
 }
 
 export function openPalette(initial = "") {
@@ -57,7 +68,7 @@ export function openPalette(initial = "") {
         aria-label="Type a command, a search, or paste a link" placeholder="Type a command, a search, or paste a link" autocomplete="off" spellcheck="false">
       <kbd>Esc</kbd>
     </div>
-    <div class="palette-list" id="palette-list" role="listbox" aria-label="Commands"></div>
+    <div class="palette-list" id="palette-list" role="listbox" aria-label="Commands" tabindex="-1"></div>
     <div class="palette-foot" aria-hidden="true">
       <span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to run</span><span><kbd>${isMac ? "⌘" : "Ctrl"}</kbd><kbd>K</kbd> to close</span>
     </div>`);
@@ -75,8 +86,8 @@ export function openPalette(initial = "") {
     if (q && !isHttpUrl(q)) dynamic.push({ id: "dyn-search", group: "Suggested", label: `Search for “${q}”`, icon: "search", run: () => navigate("search", { q }) });
     const rec = recent.list().filter((r) => !q || r.toLowerCase().includes(q.toLowerCase())).slice(0, q ? 3 : 5)
       .map((r, i) => ({ id: "rec-" + i, group: "Recent searches", label: r, icon: "clock", run: () => navigate("search", { q: r }) }));
-    const hits = q ? commands.filter((c) => matches(c, q)) : [];
-    const strong = hits.some((c) => c.label.toLowerCase().startsWith(q.toLowerCase()));
+    const hits = q ? commands.map((c) => [c, score(c, q)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c]) => c) : [];
+    const strong = hits.length && score(hits[0], q) >= 70;
     items = strong ? [...hits, ...dynamic, ...rec] : [...dynamic, ...hits, ...rec, ...(q ? [] : commands)];
     active = Math.min(active, Math.max(0, items.length - 1));
     render();
@@ -102,7 +113,7 @@ export function openPalette(initial = "") {
   function run(i) {
     const c = items[i];
     const q = input.value.trim();
-    instance.close();
+    instance.close({ restore: false });
     if (c) c.run();
     else if (q) navigate("search", { q });
   }

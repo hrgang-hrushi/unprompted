@@ -16,16 +16,16 @@ let composeOpen = null;
 
 function postTpl(p, i) {
   const k = KINDS[p.kind] || KINDS.resource;
-  return html`<article class="post" id="${p.id}" style="--i:${i}" aria-labelledby="pt-${p.id}">
+  return html`<article class="post" id="${p.id}" data-marked="${p.votedByMe ? "true" : "false"}" style="--i:${i}" aria-labelledby="pt-${p.id}">
     <div class="vote">
-      <button type="button" class="vote-btn" data-vote="${p.id}" aria-pressed="${p.votedByMe ? "true" : "false"}" aria-label="${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}">
+      <button type="button" class="vote-btn" data-vote="${p.id}" aria-pressed="${p.votedByMe ? "true" : "false"}" aria-label="${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}, ${p.votes} ${p.votes === 1 ? "vote" : "votes"}">
         ${icon("vote")}
       </button>
-      <span class="vote-count num" data-count="${p.id}" aria-live="polite">${p.votes}</span>
+      <span class="vote-count num" data-count="${p.id}" aria-hidden="true">${p.votes}</span>
     </div>
     <div class="post-body">
       <p class="post-kicker"><span class="badge badge--${p.kind}">${icon(k.icon)}${k.label}</span>${p.url ? html`<span class="domain">${domainOf(p.url)}</span>` : ""}</p>
-      <h3 class="post-title" id="pt-${p.id}">${p.url ? html`<a href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title}${icon("external", "i-xs post-ext")}</a>` : p.title}</h3>
+      <h3 class="post-title" id="pt-${p.id}">${p.url ? html`<a class="swipe" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title}</a>${icon("external", "i-xs post-ext")}` : html`<span class="swipe">${p.title}</span>`}</h3>
       <p class="post-text">${p.body}</p>
       <div class="post-foot">
         <span class="post-author"><span class="avatar" style="--av:${avatarTint(p.author.handle)}" aria-hidden="true">${p.author.initials}</span><b>${p.author.name}</b><span class="muted">@${p.author.handle}</span></span>
@@ -58,7 +58,8 @@ export default {
         </div>
         <div class="chips chips--scroll comm-tags" role="group" aria-label="Filter by tag" data-tags></div>
       </div>
-      <div data-feed aria-live="polite"></div>`);
+      <h2 class="sr-only" id="posts-title">Posts</h2>
+      <div data-feed></div>`);
     const feed = root.querySelector("[data-feed]");
     const tagsEl = root.querySelector("[data-tags]");
 
@@ -81,6 +82,7 @@ export default {
       render: (d) => {
         posts = d.posts;
         setHTML(feed, html`<div class="post-list">${posts.map(postTpl)}</div>`);
+        announce(`${sort === "new" ? "Newest first" : "Top posts"}${tag ? `, tagged ${tag}` : ""}. ${posts.length} ${posts.length === 1 ? "post" : "posts"}.`);
         const hash = location.hash.split("#")[2];
         if (hash) document.getElementById(hash)?.scrollIntoView({ block: "center" });
       },
@@ -94,6 +96,7 @@ export default {
       p.votedByMe = !p.votedByMe;
       p.votes += p.votedByMe ? 1 : -1;
       paint(p, btn, true);
+      announce(p.votedByMe ? `Upvoted. ${p.votes} votes.` : `Upvote removed. ${p.votes} votes.`);
       try {
         const r = await api.vote(id);
         p.votes = r.votes; p.votedByMe = r.votedByMe;
@@ -106,7 +109,8 @@ export default {
     }
     function paint(p, btn, animate) {
       btn.setAttribute("aria-pressed", String(p.votedByMe));
-      btn.setAttribute("aria-label", `${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}`);
+      btn.setAttribute("aria-label", `${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}, ${p.votes} ${p.votes === 1 ? "vote" : "votes"}`);
+      btn.closest(".post").dataset.marked = String(p.votedByMe);
       const c = root.querySelector(`[data-count="${CSS.escape(p.id)}"]`);
       if (c) {
         if (animate && !prefersReducedMotion()) {
@@ -168,7 +172,7 @@ export function openCompose() {
           </div>
         </fieldset>
         <div class="field">
-          <label class="field-label" for="c-title">Title <span class="counter" data-counter="title" aria-live="polite"></span></label>
+          <label class="field-label" for="c-title">Title <span class="counter" data-counter="title"></span></label>
           <input class="input" id="c-title" name="title" maxlength="140" autocomplete="off" aria-describedby="c-title-err" placeholder="Say what someone will get from it">
           <p class="field-error" id="c-title-err" data-err="title" hidden></p>
         </div>
@@ -178,7 +182,7 @@ export function openCompose() {
           <p class="field-error" id="c-url-err" data-err="url" hidden></p>
         </div>
         <div class="field">
-          <label class="field-label" for="c-body">Why it's worth it <span class="counter" data-counter="body" aria-live="polite"></span></label>
+          <label class="field-label" for="c-body">Why it's worth it <span class="counter" data-counter="body"></span></label>
           <textarea class="textarea" id="c-body" name="body" rows="5" maxlength="2100" aria-describedby="c-body-err" placeholder="What did you learn, and what would you tell someone starting out?"></textarea>
           <p class="field-error" id="c-body-err" data-err="body" hidden></p>
         </div>

@@ -3,7 +3,7 @@
 import { html, icon, compact, relTime, fullDate, highlight, pathOf, domainOf, LANG_COLORS, $$, normalizeUrl, plural } from "./util.js";
 import { api } from "./api.js";
 import { isSaved, markSaved, markUnsaved, on, loadLibraryIndex, savedId } from "./store.js";
-import { toast, errorToast, announce } from "./ui.js";
+import { toast, errorToast } from "./ui.js";
 import { navigate } from "./router.js";
 
 const registry = new Map(); // id -> Resource (for delegated actions)
@@ -60,24 +60,28 @@ const pick = (table, r) => (table[r.type] || table.default)(r);
 
 export function saveButton(r, { label = true } = {}) {
   const saved = isSaved(r.url);
-  return html`<button type="button" class="act" data-save="${r.id}" data-key="${normalizeUrl(r.url)}" data-saved="${saved ? "true" : "false"}"
+  return html`<button type="button" class="act${label ? " act--save" : ""}" data-save="${r.id}" data-key="${normalizeUrl(r.url)}" data-saved="${saved ? "true" : "false"}"
       aria-pressed="${saved ? "true" : "false"}" aria-label="${saved ? "Saved. Remove from library" : "Save to library"}: ${r.title}">
       ${icon(saved ? "bookmark-check" : "bookmark")}${label ? html`<span class="act-label">${saved ? "Saved" : "Save"}</span>` : ""}</button>`;
 }
+
+/** Repo blurbs often carry emoji and stray variation selectors; show clean text. */
+export const cleanText = (t) => String(t || "").replace(/[\p{Extended_Pictographic}️‍]/gu, "").replace(/\s{2,}/g, " ").replace(/\s+([.,!?])/g, "$1").trim();
 
 /** Render one resource as a list row. `i` drives the staggered entrance. */
 export function resourceCard(r, i = 0, { query = "", actions = true } = {}) {
   if (!r.meta) r.meta = {};
   registry.set(r.id, r);
-  return html`<article class="res" data-type="${r.type}" style="--i:${i}" aria-labelledby="t-${r.id}">
+  const summary = cleanText(r.summary);
+  return html`<article class="res" data-type="${r.type}" data-key="${normalizeUrl(r.url)}" data-marked="${isSaved(r.url) ? "true" : "false"}" style="--i:${i}" aria-labelledby="t-${r.id}">
     <div class="res-side">${(side[r.type] || side.default)(r)}</div>
     <p class="res-kicker">${kicker[r.type] ? kicker[r.type](r) : html`<span class="res-type">${r.typeLabel}</span>`}</p>
     <h3 class="res-title" id="t-${r.id}"><a href="${r.url}" target="_blank" rel="noopener noreferrer">${(title[r.type] || title.default)(r, query)}</a></h3>
-    ${r.summary ? html`<p class="res-summary">${highlight(r.summary, query)}</p>` : ""}
+    ${summary ? html`<p class="res-summary">${summary}</p>` : ""}
     <div class="res-foot">${(foot[r.type] || (() => ""))(r)}</div>
     ${actions ? html`<div class="res-actions">
       ${saveButton(r)}
-      ${r.type !== "repository" ? html`<button type="button" class="act" data-distill="${r.id}" aria-label="Distill: ${r.title}" title="Distill into a clean reading view">${icon("distill")}</button>` : ""}
+      ${r.type !== "repository" ? html`<button type="button" class="act act--icon" data-distill="${r.id}" aria-label="Distill: ${r.title}" title="Distill into a clean reading view">${icon("distill")}</button>` : html`<span class="act-spacer" aria-hidden="true"></span>`}
     </div>` : ""}
   </article>`;
 }
@@ -92,25 +96,39 @@ function refreshSaveButtons(url) {
     b.setAttribute("aria-pressed", String(saved));
     b.setAttribute("aria-label", `${saved ? "Saved. Remove from library" : "Save to library"}: ${r?.title || ""}`);
     b.querySelector("use")?.setAttribute("href", saved ? "#i-bookmark-check" : "#i-bookmark");
+    if (savedId(url) === "pending") b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
     const l = b.querySelector(".act-label");
     if (l) l.textContent = saved ? "Saved" : "Save";
   });
+  // The signature highlighter swipe under the title of anything you kept.
+  $$(`[data-marked][data-key="${CSS.escape(key)}"]`).forEach((c) => { c.dataset.marked = String(saved); });
+  if (!saved) { openToasts.get(key)?.close(); openToasts.delete(key); }
 }
+const openToasts = new Map(); // normalized url -> "Saved" toast, closed if unsaved another way
+const findButton = (r) => document.querySelector(`[data-save="${CSS.escape(r.id)}"]`);
 on("saved", ({ url }) => refreshSaveButtons(url));
 on("library", () => $$("[data-save]").forEach((b) => { const r = registry.get(b.dataset.save); if (r) refreshSaveButtons(r.url); }));
 
 const goLibrary = () => navigate("library");
 
 export async function saveResource(r, btn) {
-  if (isSaved(r.url)) {
-    const id = savedId(r.url);
-    markUnsaved(r.url);
+  const key = normalizeUrl(r.url);
+  const current = savedId(r.url);
+  if (current === "pending") return; // a save or remove is in flight; ignore double clicks
+  if (current) {
+    markSaved(r.url, "pending");
     try {
-      if (id && id !== "pending") await api.deleteSaved(id);
+      await api.deleteSaved(current);
+      markUnsaved(r.url);
       toast("Removed from your library", {
-        action: { label: "Undo", run: () => saveResource(r) },
+        detail: r.title,
+        action: { label: "Undo", run: () => { if (!isSaved(r.url)) saveResource(r); }, fallbackFocus: () => findButton(r) },
       });
-    } catch (err) { markSaved(r.url, id); errorToast(err); }
+    } catch (err) {
+      if (err.status === 404) { markUnsaved(r.url); return; } // already gone, which is what they wanted
+      markSaved(r.url, current);
+      errorToast(err);
+    }
     return;
   }
   markSaved(r.url, "pending");
@@ -118,20 +136,26 @@ export async function saveResource(r, btn) {
   try {
     const s = await api.save(r);
     markSaved(r.url, s.id);
-    announce(`Saved ${r.title} to ${s.collection}`);
-    toast(`Saved to ${s.collection}`, {
+    const t = toast(`Saved to ${s.collection}`, {
       detail: r.title,
       action: {
         label: "Undo",
+        fallbackFocus: () => findButton(r),
         run: async () => {
-          markUnsaved(r.url);
-          try { await api.deleteSaved(s.id); toast("Save undone", { kind: "info", duration: 2500 }); }
-          catch (err) { markSaved(r.url, s.id); errorToast(err); }
+          if (savedId(r.url) !== s.id) return; // already removed or replaced elsewhere
+          markSaved(r.url, "pending");
+          try { await api.deleteSaved(s.id); markUnsaved(r.url); toast("Save undone", { kind: "info", duration: 2500 }); }
+          catch (err) {
+            if (err.status === 404) { markUnsaved(r.url); return; }
+            markSaved(r.url, s.id); errorToast(err);
+          }
         },
       },
     });
+    openToasts.set(key, t);
   } catch (err) {
     if (err.status === 409 || err.code === "DUPLICATE") {
+      markUnsaved(r.url);
       toast("Already in your library", { kind: "info", detail: err.hint || "", action: { label: "View", run: goLibrary } });
       loadLibraryIndex();
     } else {

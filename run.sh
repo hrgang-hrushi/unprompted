@@ -10,10 +10,15 @@ if ! command -v javac >/dev/null 2>&1; then
   exit 1
 fi
 
-rm -rf out
+# Compile into a fresh temporary folder first, then copy the result over out/.
+# out/ is never deleted, so a server that is already running from it keeps working,
+# and a failed compile leaves the previous build untouched.
+BUILD="$(mktemp -d "${TMPDIR:-/tmp}/unprompted-build.XXXXXX")"
+trap 'rm -rf "$BUILD"' EXIT
+find src -name '*.java' > "$BUILD/sources.txt"
+javac --release 17 -encoding UTF-8 -Xlint:all -d "$BUILD/classes" @"$BUILD/sources.txt"
 mkdir -p out
-find src -name '*.java' > out/sources.txt
-javac --release 17 -encoding UTF-8 -Xlint:all -d out @out/sources.txt
+cp -R "$BUILD/classes/." out/
 
 if [ "${1:-}" = "test" ]; then
   mkdir -p out/test
