@@ -4,7 +4,7 @@ import { html, icon, setHTML, storage } from "../util.js";
 import { api } from "../api.js";
 import { skeletonRows, emptyState, errorState, toast, errorToast, announce, openMenu } from "../ui.js";
 import { navigate, hrefFor } from "../router.js";
-import { register, metaLine, cleanText } from "../cards.js";
+import { register, resourceCard } from "../cards.js";
 import { setLibrary, markUnsaved, markSaved } from "../store.js";
 
 const STATUSES = [["to-read", "To read"], ["in-progress", "Reading"], ["done", "Done"]];
@@ -89,20 +89,14 @@ export default {
     }
 
     function rowTpl(i, idx) {
-      const r = i.resource;
+      const r = { ...i.resource, id: i.resource.id || i.id };
       register([r]);
-      const summary = cleanText(r.summary);
-      return html`<article class="story" data-id="${i.id}" data-status="${i.status}" style="--i:${idx}" aria-labelledby="t-${i.id}">
-        <div class="story-main">
-          <h3 class="story-title" id="t-${i.id}"><a href="${r.url}" target="_blank" rel="noopener noreferrer">${r.title}</a></h3>
-          ${summary ? html`<p class="story-sum">${summary}</p>` : ""}
-          ${metaLine(r, [html`<button type="button" class="status-word" data-s="${i.status}" data-cycle="${i.id}" data-fk="st-${i.id}" aria-label="Status: ${LABEL[i.status]}. Change to ${LABEL[NEXT[i.status]]}">${LABEL[i.status]}</button>`])}
-          ${noteTpl(i)}
-        </div>
-        <div class="story-actions">
-          <button type="button" class="act" data-menu="${i.id}" data-fk="m-${i.id}" aria-haspopup="menu" aria-label="Options for ${r.title}">${icon("more")}</button>
-        </div>
-      </article>`;
+      return resourceCard(r, idx, {
+        attrs: html`data-id="${i.id}" data-status="${i.status}"`,
+        extraFoot: html`<button type="button" class="status-word" data-s="${i.status}" data-cycle="${i.id}" data-fk="st-${i.id}" aria-label="Status: ${LABEL[i.status]}. Change to ${LABEL[NEXT[i.status]]}">${LABEL[i.status]}</button>`,
+        below: noteTpl(i),
+        customActions: html`<button type="button" class="act act--menu" data-menu="${i.id}" data-fk="m-${i.id}" aria-haspopup="menu" aria-label="Options for ${r.title}">${icon("more")}</button>`,
+      });
     }
 
     function renderList() {
@@ -170,8 +164,8 @@ export default {
       items.splice(idx, 1);
       markUnsaved(i.resource.url);
       renderAll();
-      const rows = [...list.querySelectorAll(".story")];
-      ((rows[rowIdx] || rows[rowIdx - 1])?.querySelector(".story-title a") || listTitle).focus();
+      const rows = [...list.querySelectorAll(".card")];
+      ((rows[rowIdx] || rows[rowIdx - 1])?.querySelector(".card-title a") || listTitle).focus();
       try {
         await api.deleteSaved(i.id);
         toast("Deleted", {
@@ -186,7 +180,7 @@ export default {
                 items.splice(Math.min(idx, items.length), 0, restored);
                 markSaved(i.resource.url, restored.id);
                 renderAll();
-                root.querySelector(`.story[data-id="${CSS.escape(restored.id)}"] .story-title a`)?.focus();
+                root.querySelector(`.card[data-id="${CSS.escape(restored.id)}"] .card-title a`)?.focus();
               } catch (err) { errorToast(err, "Couldn't restore it."); }
             },
           },

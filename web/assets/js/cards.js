@@ -1,7 +1,8 @@
-// Story rows. Every resource type shares one calm layout: title, a short summary, and a
-// single meta line. Polymorphism (the Java `Resource` subclasses and their describeMeta())
-// shows up only in that meta line: each type contributes its own facts.
-import { html, icon, compact, relTime, fullDate, $$, normalizeUrl, plural } from "./util.js";
+// Story cards. Calm, but crafted: a cover or thumbnail, the publisher's favicon and name,
+// a headline, a two-line summary, and one footer line. Every resource type shares the
+// card; the footer is where each Java `Resource` subclass shows its own describeMeta()
+// facts (points, reading time, official docs, answers, language and stars).
+import { html, icon, compact, relTime, fullDate, $$, normalizeUrl, plural, domainOf, LANG_COLORS } from "./util.js";
 import { api } from "./api.js";
 import { isSaved, markSaved, markUnsaved, on, loadLibraryIndex, savedId } from "./store.js";
 import { toast, errorToast, openMenu } from "./ui.js";
@@ -14,22 +15,61 @@ export const lookup = (id) => registry.get(id);
 /** Repo blurbs often carry emoji and stray variation selectors; show clean text. */
 export const cleanText = (t) => String(t || "").replace(/[\p{Extended_Pictographic}️‍]/gu, "").replace(/\s{2,}/g, " ").replace(/\s+([.,!?])/g, "$1").trim();
 
-const KIND = { news: "News", tutorial: "Tutorial", documentation: "Docs", discussion: "Discussion", repository: "Repository" };
+// ---- small visual helpers ----------------------------------------------------
+export const KIND = { news: "News", tutorial: "Tutorial", documentation: "Docs", discussion: "Discussion", repository: "Repository" };
+export const KIND_HUE = { news: "rose", tutorial: "green", documentation: "blue", discussion: "amber", repository: "violet" };
+export const TOPIC_HUE = { models: "violet", agents: "teal", tools: "amber", research: "blue", policy: "rose" };
+const TOPIC_LABEL = { models: "Models", agents: "Agents", tools: "Tools", research: "Research", policy: "Policy" };
+
+/** Stable 0–359 hue from a string, for placeholder tiles and avatar tints. */
+export function hueOf(s = "") {
+  let h = 0;
+  for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 360;
+}
 const when = (iso) => (iso ? html`<time datetime="${iso}" title="${fullDate(iso)}">${relTime(iso)}</time>` : "");
 
-/** Type-specific facts for the meta line (mirrors each subclass's describeMeta()). */
-const META = {
-  news: (r) => [r.source, when(r.publishedAt)],
-  tutorial: (r) => [r.source, r.meta.readingMinutes ? `${r.meta.readingMinutes} min read` : ""],
-  documentation: (r) => [r.meta.framework, r.meta.official ? "Official" : "Community docs"],
-  discussion: (r) => [r.source, r.meta.answered ? `${plural(r.meta.answers ?? 0, "answer")}, accepted` : plural(r.meta.answers ?? 0, "answer")],
-  repository: (r) => [r.meta.language, `${compact(r.meta.stars ?? r.score)} stars`],
-};
-
-export function metaLine(r, extra = []) {
-  const parts = (META[r.type] || (() => [r.source]))(r).concat(extra).filter(Boolean);
-  return html`<p class="story-meta"><span class="story-kind">${KIND[r.type] || r.typeLabel}</span>${parts.map((p) => html`<span>${p}</span>`)}</p>`;
+/** Publisher host for a resource (news links point at the article's site). */
+export function hostOf(r) {
+  if (r.type === "news" && r.meta?.domain) return r.meta.domain;
+  return domainOf(r.url) || r.source || "";
 }
+function prettyHost(h) {
+  const map = { "github.com": "GitHub", "dev.to": "DEV Community", "stackoverflow.com": "Stack Overflow", "news.ycombinator.com": "Hacker News", "developer.mozilla.org": "MDN", "react.dev": "React", "docs.python.org": "Python docs" };
+  return map[h] || h;
+}
+
+/** Favicon in a small circle; a monogram sits underneath if the icon can't load. */
+export function favicon(host, size = 16) {
+  const letter = (host || "?").replace(/^www\./, "").charAt(0).toUpperCase();
+  return html`<span class="fav" style="--h:${hueOf(host)};--fs:${size}px" aria-hidden="true"><span class="fav-letter">${letter}</span>${host ? html`<img data-fav src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&amp;sz=64" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">` : ""}</span>`;
+}
+
+/** Fixed-ratio image box. The generated tile is always there underneath, so a
+ *  missing or failed image never shows a broken icon or shifts the layout. */
+export function cover(r, cls = "") {
+  const host = hostOf(r);
+  const h = hueOf(host || r.title);
+  const mark = (prettyHost(host) || r.title || "?").replace(/^www\./, "").charAt(0).toUpperCase();
+  return html`<div class="cover ${cls}" style="--h:${h}">
+    <span class="ph" aria-hidden="true"><span class="ph-mark">${mark}</span></span>
+    ${r.image ? html`<img data-cover src="${r.image}" alt="" loading="lazy" decoding="async">` : ""}
+  </div>`;
+}
+
+export const chip = (label, hue, cls = "") => html`<span class="chip chip--${hue} ${cls}">${label}</span>`;
+
+function topicOf(r) { return (r.tags || []).find((t) => TOPIC_HUE[t]); }
+
+/** Footer facts: the visible face of describeMeta() for each subtype. */
+const FACTS = {
+  news: (r) => html`${r.source && r.source !== prettyHost(hostOf(r)) ? html`<span>via ${r.source}</span>` : ""}<span class="fact" title="${r.score} points">${icon("vote", "i-xs")}${compact(r.score)}</span>${r.meta.comments != null ? html`<span class="fact">${icon("comment", "i-xs")}${compact(r.meta.comments)}</span>` : ""}`,
+  tutorial: (r) => html`${r.meta.readingMinutes ? html`<span class="fact">${icon("clock", "i-xs")}${r.meta.readingMinutes} min read</span>` : ""}${r.meta.level ? html`<span>${r.meta.level}</span>` : ""}`,
+  documentation: (r) => html`${r.meta.framework ? html`<span>${r.meta.framework}</span>` : ""}${r.meta.official ? html`<span class="fact">${icon("seal", "i-xs")}Official</span>` : html`<span>Community docs</span>`}`,
+  discussion: (r) => html`${r.meta.answered ? html`<span class="fact fact--ok">${icon("check-circle", "i-xs")}Answered</span>` : ""}<span>${plural(r.meta.answers ?? 0, "answer")}</span>`,
+  repository: (r) => html`${r.meta.language ? html`<span class="fact"><i class="lang-dot" style="--lang:${LANG_COLORS[r.meta.language] || "var(--ink-3)"}" aria-hidden="true"></i>${r.meta.language}</span>` : ""}<span class="fact">${icon("star", "i-xs")}${compact(r.meta.stars ?? r.score)}</span>${r.meta.forks != null ? html`<span class="fact">${icon("fork", "i-xs")}${compact(r.meta.forks)}</span>` : ""}`,
+};
+export const facts = (r) => (FACTS[r.type] || (() => ""))(r);
 
 export function saveButton(r) {
   const saved = isSaved(r.url);
@@ -37,22 +77,40 @@ export function saveButton(r) {
       aria-pressed="${saved ? "true" : "false"}" aria-label="${saved ? "Saved. Remove from library" : "Save to library"}: ${r.title}" title="${saved ? "Saved" : "Save"}">${icon("bookmark")}</button>`;
 }
 
-/** One row in a feed. `lead` gives the first story a larger title. */
-export function resourceCard(r, i = 0, { lead = false, actions = true } = {}) {
+function actionsTpl(r) {
+  return html`<span class="card-actions">
+    ${saveButton(r)}
+    ${r.type !== "repository" ? html`<button type="button" class="act act--distill" data-distill="${r.id}" aria-label="Read a clean version: ${r.title}" title="Read a clean version">${icon("distill")}</button>` : ""}
+    <button type="button" class="act act--more" data-more-card="${r.id}" aria-haspopup="menu" aria-label="More actions: ${r.title}">${icon("more")}</button>
+  </span>`;
+}
+
+/**
+ * One story card. Options:
+ *  lead   – large card with a 16:9 cover above the text (home's top story)
+ *  thumb  – "always" (placeholder when no image), "auto" (only when there is an image), or "none"
+ *  chipFor – "type" (search, library) or "topic" (news home)
+ */
+export function resourceCard(r, i = 0, { lead = false, thumb = "auto", chipFor = "type", actions = true, customActions = "", extraFoot = "", below = "", attrs = "" } = {}) {
   if (!r.meta) r.meta = {};
   registry.set(r.id, r);
   const summary = cleanText(r.summary);
-  return html`<article class="story${lead ? " story--lead" : ""}" data-type="${r.type}" style="--i:${i}" aria-labelledby="t-${r.id}">
-    <div class="story-main">
-      <h3 class="story-title" id="t-${r.id}"><a href="${r.url}" target="_blank" rel="noopener noreferrer">${r.title}</a></h3>
-      ${summary ? html`<p class="story-sum">${summary}</p>` : ""}
-      ${metaLine(r)}
+  const host = hostOf(r);
+  const topic = topicOf(r);
+  const chipTpl = chipFor === "topic" ? (topic ? chip(TOPIC_LABEL[topic], TOPIC_HUE[topic]) : "") : chip(KIND[r.type] || r.typeLabel, KIND_HUE[r.type] || "blue");
+  // Repo and Q&A preview images are mostly text cards that crop badly; only stories and tutorials get thumbnails.
+  const photoish = r.type === "news" || r.type === "tutorial";
+  const showThumb = !lead && photoish && (thumb === "always" || (thumb === "auto" && r.image));
+  return html`<article class="card${lead ? " card--lead" : ""}${showThumb ? " card--thumb" : ""}" data-type="${r.type}" ${attrs} style="--i:${i}" aria-labelledby="t-${r.id}">
+    ${lead && r.image ? cover(r, "cover--lead") : ""}
+    <div class="card-body">
+      <p class="src">${favicon(host)}<span class="src-name">${prettyHost(host)}</span>${r.publishedAt ? html`<span class="src-time">${when(r.publishedAt)}</span>` : ""}</p>
+      <h3 class="card-title" id="t-${r.id}"><a href="${r.url}" target="_blank" rel="noopener noreferrer">${r.title}</a></h3>
+      ${summary ? html`<p class="card-sum">${summary}</p>` : ""}
+      ${below}
+      <div class="card-foot">${chipTpl}<span class="facts">${facts(r)}${extraFoot}</span>${customActions ? html`<span class="card-actions">${customActions}</span>` : actions ? actionsTpl(r) : ""}</div>
     </div>
-    ${actions ? html`<div class="story-actions">
-      ${saveButton(r)}
-      ${r.type !== "repository" ? html`<button type="button" class="act act--distill" data-distill="${r.id}" aria-label="Read a clean version: ${r.title}" title="Read a clean version">${icon("distill")}</button>` : ""}
-      <button type="button" class="act act--more" data-more-card="${r.id}" aria-haspopup="menu" aria-label="More actions: ${r.title}">${icon("more")}</button>
-    </div>` : ""}
+    ${showThumb ? cover(r, "cover--thumb") : ""}
   </article>`;
 }
 

@@ -1,152 +1,150 @@
 # Unprompted design system
 
-Unprompted is "the human layer for AI-built projects". It's where vibe coders find, read
-and keep things people wrote. The interface is calm and content-first, inspired by news
-readers like Particle: one reading column, a quiet bar, and stories that are mostly title.
+Unprompted is "the human layer for AI-built projects": a place where vibe coders find, read
+and keep things people wrote. The interface sits between a news reader like Particle and an
+editorial magazine. It's calm and uncluttered, but visibly designed. There's one reading
+column, a quiet bar, and story cards with real images, publisher icons and a little color.
 
 ## Principles
 
-1. **One thing at a time.** If a screen has more than one thing competing for attention,
-   remove or hide the rest. Titles are the visual anchor; everything else is quieter.
-2. **Subtract chrome, keep capability.** Every feature still exists (palette, shortcuts,
-   save/undo, offline handling, notes, collections), but it appears only when asked for.
-3. **Whitespace instead of boxes.** Rows are separated by one hairline and generous space.
-   Panels appear only for the key-points summary, dialogs and menus.
-4. **One accent, used for meaning.** Links, focus rings and selected or "on" states. Never decoration.
-5. **Plain words.** Short, calm labels. No clever headlines.
+1. **Calm, not blank.** One column, one bar, no side panels or competing widgets. Inside that
+   frame, each card carries real detail: a cover, the publisher, a summary and the type's own facts.
+2. **Titles first.** Headlines are the anchor. The lead story gets a serif headline and a cover;
+   the rest are uniform cards with a thumbnail.
+3. **Color in small doses.** A warm paper page, white cards and ink text. Muted hues appear only as
+   small tints: topic chips, type chips, placeholder tiles, the key-points panel. One blue accent
+   is reserved for actions, links, focus and selected states.
+4. **Depth, gently.** Cards have a 1px hairline and a very soft shadow, and lift 2px on hover.
+   Floating layers (menus, palette, dialogs) get a stronger shadow.
+5. **Capability on request.** The palette, shortcuts, notes, collections and demo controls appear
+   when asked for, not before.
 
 ## Color
 
-Near-monochrome ink on paper, plus a true dark theme. Tokens are in `web/assets/css/tokens.css`.
+Tokens live in `web/assets/css/tokens.css`. There is a light theme and a true dark theme.
 
 | Role | Token | Light | Dark |
 |---|---|---|---|
-| Page | `--bg` | `#fcfcfb` | `#0e0f11` |
-| Surface (inputs, dialogs, menus) | `--surface` | `#ffffff` | `#16171a` |
-| Soft (selected tab, key points, hover) | `--soft` | `#f3f3f1` | `#1c1d21` |
-| Text | `--ink` | `#18181b` | `#ececee` |
-| Secondary text (summaries) | `--ink-2` | `#4b4b52` | `#b3b3ba` |
-| Meta text | `--ink-3` | `#6c6c74` | `#8e8e97` |
-| Hairline | `--line` | `#ececea` | `#232428` |
-| Input border | `--line-strong` | `#d9d9d6` | `#34353a` |
-| Accent (links, focus, selected) | `--accent` | `#2b55c7` | `#8ea8ff` |
-| Error text | `--danger` | `#b4231b` | `#ff8f86` |
+| Page (warm paper / deep ink) | `--bg` | `#f7f6f2` | `#0f1013` |
+| Card, input, dialog | `--surface` | `#ffffff` | `#17181c` |
+| Soft fill (hover, selected tab) | `--soft` | `#f0eee9` | `#212329` |
+| Text | `--ink` | `#1a1a1d` | `#ededf0` |
+| Secondary text | `--ink-2` | `#48484f` | `#b6b6be` |
+| Meta text | `--ink-3` | `#66666e` | `#8f8f99` |
+| Hairline, card border | `--line` | `#e7e4dd` | `#26282e` |
+| Accent (actions, links, focus) | `--accent` | `#2b55c7` | `#8ea8ff` |
 
-All text pairs meet WCAG AA in both themes (checked with axe-core).
+**Muted hues.** Each hue is used only as text on its own tint: `color-mix(hue 11%, surface)` in
+light and 15% in dark. Every pair passes AA.
+
+| Hue | Light | Dark | Used for |
+|---|---|---|---|
+| violet | `#6a3fb8` | `#c3a7ff` | Models topic, Repository type, Improvement posts |
+| teal | `#0e6f67` | `#62d3c3` | Agents topic, Discovery posts |
+| amber | `#8a5300` | `#f0b45e` | Tools topic, Discussion type, notes, offline notice |
+| blue | `#2650b0` | `#93b2ff` | Research topic, Docs type, Resource posts |
+| rose | `#ad2450` | `#ff93b0` | Policy topic, News type, error glyph |
+| green | `#1d7342` | `#80d9a2` | Tutorial type, "Answered", key points |
 
 ## Type
 
-- **Schibsted Grotesk** is the interface face, at two weights only: 400 and 600.
-- **Newsreader** (serif, optical sizes) is for reading: the Distill title and body, key points and notes.
-- **JetBrains Mono** appears only inside code blocks.
+- **Schibsted Grotesk** (400 and 600) for the interface and card titles.
+- **Newsreader** (serif with optical sizes) for the masthead, the lead headline, the reader
+  title and body, key points, notes and placeholder monograms.
+- **JetBrains Mono** inside code blocks only.
 
-| Step | Size | Use |
-|---|---|---|
-| meta | 13px | meta lines, labels, notes under fields |
-| body | 15px | summaries, UI text (line-height 1.6) |
-| title | 18px | story titles (600) |
-| lead | 24px | page titles, the lead story |
-| display | 34px | the reader title (serif) |
+Scale: 13 (meta), 15 (body, line-height 1.6), 18 (card title), 24 (page title), 30 (lead headline),
+34–44 (masthead and reader title, fluid).
 
 ## Space, shape, motion
 
-- **Space:** 4px base. Stories are 24px apart vertically with one hairline between them, which puts roughly 49px between consecutive titles.
-  Pages have 40px of top padding.
-- **Column:** 680px for all content, centered. The top bar spans 1040px.
-- **Shape:** 8px for small controls, 12px for inputs and menus, 16px for panels and dialogs, and pills for tabs and buttons.
-- **Elevation:** one soft shadow, only on floating layers (menus, palette, dialogs, toasts).
-- **Motion:** rows fade in, rising 4px (260ms). Routes cross-fade (200ms). Saving fills the
-  bookmark. Nothing else moves, and all motion stops under `prefers-reduced-motion`.
+- **Column:** 720px, centered. The top bar spans 1040px. Cards sit 16px apart (12px on mobile),
+  with 20–24px of inner padding.
+- **Shape:** 16px for cards, panels and covers; 12px for thumbnails, inputs and menus; pills for
+  chips, tabs and buttons.
+- **Motion:** cards rise 8px and fade in with a 45ms stagger. Images fade in when they arrive.
+  Cards lift on hover, and routes cross-fade. All of it stops under `prefers-reduced-motion`.
+
+## Images, favicons, placeholders
+
+- Resources may carry `image` (`null` or an https URL). The lead story shows it as a 2:1 cover
+  (16:9 on mobile). Other news and tutorial cards show a 124px square thumbnail (76px on mobile).
+  Repository and Q&A preview images are mostly text, so those cards skip the thumbnail.
+- The lead slot goes to the highest-ranked of the top three stories that has an image.
+- Every image box has a fixed size. Underneath it is a generated tile: a soft two-stop gradient
+  whose hue comes from a hash of the publisher's domain, with that domain's first letter in the
+  serif. The image loads lazily and asynchronously. If it fails, it's removed and the tile shows,
+  so there's never a broken-image icon or a layout shift.
+- Favicons come from `google.com/s2/favicons` (64px), drawn at 16px over a tinted monogram that
+  shows if the icon fails.
 
 ## Shell
 
-```
-┌────────────────────────────────────────────────────────────────┐
-│ ▣ Unprompted   News  Search  Library  Community          ⌕  (GC) │  60px, sticky, hairline below
-└────────────────────────────────────────────────────────────────┘
-                 ┌──────────── 680px column ────────────┐
-                 │ Saturday, November 28                  │
-                 │ (Everything) Models Agents Tools …     │
-                 │                                        │
-                 │ Lead story title, 24px                 │
-                 │ One or two lines of summary            │
-                 │ Hacker News · 2h                       │
-                 │ ────────────────────────────────────── │
-                 │ Story title                         ⋯  │
-                 │ Hacker News · 4h                       │
-```
-
-- **Top bar:** wordmark, four text tabs, a search icon (opens the palette) and the avatar.
-  The avatar menu holds Profile, Keyboard shortcuts, Search and commands, Theme, and the
-  sample-data controls when the server isn't connected.
-- **Mobile (≤760px):** the tabs move to a four-item bottom bar. The top bar keeps the wordmark,
-  search and avatar.
-- **Status:** a single muted line at the foot of the page, only when the app is on sample
-  data or can't reach the server.
-- **Hidden until asked:** ⌘K / Ctrl+K palette, `/`, `?`, and `g` then a letter (`n` news, `s` search, `l` library,
-  `c` community, `d` distill, `p` profile). Hints appear only in the palette, the avatar menu
-  and the `?` sheet. Single-key shortcuts can be turned off in Profile.
+- **Top bar:** wordmark, four text tabs (News, Search, Library, Community), a search icon that
+  opens the palette, and an avatar menu. The menu holds Profile, Keyboard shortcuts, Search and
+  commands, Theme, and sample-data controls when the server isn't connected.
+- **Mobile (≤760px):** a four-item bottom tab bar.
+- **Status:** one muted line at the page foot, shown only on sample data or when the server
+  can't be reached.
+- **Shortcuts:** ⌘K / Ctrl+K, `/`, `?`, and `g` then a letter. They stay invisible until asked
+  for, and single-key shortcuts can be turned off in Profile.
 
 ## Screens
 
-| Screen | What's on it |
+| Screen | Contents |
 |---|---|
-| **News** (home, `#/`) | Date line, topic text tabs, a lead story, then uniform rows. A quiet "Updated 3m ago. Refresh" at the foot. `#/news` redirects here. |
-| **Search** | One field (pasting a link opens Distill), type text tabs with counts, then "N results" with a small "Sort: Best match ▾" on the same line. Rows match the feed. With no query: Recent and Try lists. |
-| **Distill** (`#/distill`) | Reached from search, the palette and card actions. Idle: one field and two examples. Then a one-line progress message. Reader: back link, save and open-original icons, "Site · author · N min read", serif title, a Key points panel (selecting a point scrolls to its sentence), "On this page" folded away, serif body, plain code blocks with Copy, and links. |
-| **Library** | Collection text tabs (All, Inbox, …, + New), a "Show: All ▾" status filter, and plain rows. Status is a word in the meta line; clicking it cycles To read → Reading → Done. Notes appear only when written. One "⋯" menu per row: status, collection, note, delete (with Undo that restores status, note, collection and save time exactly). |
-| **Community** | Title and a "Share" button, Top/New text tabs, a "Tag: All ▾" filter, and rows (title, two lines, "Kind · @handle · 2h") with a small upvote pill. Compose is a simple dialog with live validation and character counters. |
-| **Profile** | Avatar, name and a one-line summary of stats. Name and handle fields (Save appears only when something changed), theme pills, the single-key shortcut switch, a note about data. |
+| **News** (`#/`) | Masthead: the date, then "What's new in AI, minus the noise." in the serif. Topic chips, each with its own hue dot; the selected chip fills with its tint. A lead card, a "More stories" divider, then cards with thumbnails. At the foot: "Updated 3m ago. Refresh". |
+| **Search** | One field; pasting a link opens Distill. Type tabs with counts, then "N results" with a small sort control. Cards show favicon, source, time, title, summary, a tinted type chip and the type's facts. With no query: Recent and Try lists. |
+| **Distill** | Back link, save and open-original icons, then a hero image when the page has one. Favicon, site and reading time; serif title; Key points in a green-tinted panel with an icon (select a point to jump to its sentence). "On this page" is folded away. The serif body opens with a larger first paragraph. Code blocks are dark with Copy. Links at the end. |
+| **Library** | Collection tabs (+ New, Rename) and a "Show" filter. Items use the same cards, with a thumbnail when there's an image, a status word (click to cycle) and the note as an amber-edged serif aside. One ⋯ menu per card: status, collection, note, delete (Undo restores the item exactly). |
+| **Community** | Title and Share, Top/New tabs and a tag filter. Cards show the author's initials in a tinted circle, name, handle and time; then title, body, a tinted kind chip, tags and an upvote pill. |
+| **Profile** | Avatar, name, one stats line; name and handle; theme pills; the single-key shortcut switch; a note about data. |
 
-## Rows (polymorphism, kept quiet)
+## Cards and polymorphism
 
-Every resource type uses the same row: title, an optional two-line summary, and one meta line.
-The meta line starts with the type label and then that type's own facts, mirroring
-`Resource.describeMeta()` in Java:
+Every resource type shares the card: publisher row, title, summary, footer. The footer is where
+each Java subclass's `describeMeta()` shows:
 
-| Type | Meta line |
-|---|---|
-| News | Source · 3h (the type label is hidden on the news home, where it would repeat) |
-| Tutorial | Tutorial · DEV Community · 7 min read |
-| Documentation | Docs · React · Official |
-| Discussion | Discussion · Stack Overflow · 4 answers, accepted |
-| Repository | Repository · TypeScript · 15.2k stars |
+| Type | Chip | Footer facts |
+|---|---|---|
+| News | rose, or the topic's hue on home | via Hacker News, points, comments |
+| Tutorial | green | reading time, level |
+| Docs | blue | framework, Official seal |
+| Discussion | amber | Answered check, answer count |
+| Repository | violet | language dot, stars, forks |
 
-The row actions (save bookmark, read a clean version) appear on hover or keyboard focus on
-desktop, and a saved item's filled bookmark always shows. On mobile, each row has one "⋯" button.
+On desktop, the Save and "Read a clean version" actions appear on hover or keyboard focus, and a
+saved item's bookmark always shows. On mobile, each card has one ⋯ menu.
 
 ## States
 
-- **Loading:** grey bars shaped like the rows.
-- **Empty:** a title, one line and at most two plain actions.
-- **Error:** one line with the server's `message`, a Retry link, the `hint` underneath and a small error code.
-  There are no colored panels.
-- **Offline:** one line saying these are saved stories, with Retry.
-- **Source warnings:** folded into the "N results" line.
+- **Loading:** skeleton cards with a thumbnail block.
+- **Empty and error:** a dashed card holding a small drawing built from inline SVG shapes (stacked
+  cards with a check, or an exclamation for errors), a title, one line, and a plain action. Errors
+  show the server's `message` and `hint`, Try again, and a small error code.
+- **Offline:** one amber-tinted line with Retry.
 - **Toasts:** a dark pill at the bottom center. Undo toasts stay at least 10s, and ⌘Z / Ctrl+Z also undoes.
 
 ## Accessibility
 
-- Semantic landmarks, a skip link and visible focus rings in the accent color.
-- 44px targets on mobile and no horizontal scrolling down to 360px.
-- Text tabs that act as tabs use `role=tablist` and arrow keys. Radio groups (sort on
-  Community, theme) use roving tabindex.
-- Menus use `role=menu`. Arrow keys move, and Esc returns focus to the button that opened the menu.
-- Dialogs trap focus and only restore it if nothing else has taken it. Route changes close menus and dialogs.
-- Live regions: one polite announcer for short summaries ("12 results for react",
-  "Marked reading", "Newest first. 8 posts."). Lists are not live.
-- Verified with axe-core 4.10.2: zero violations on every route, in both themes, at 1440px and 390px,
-  including the compose dialog, the palette and the account menu, with sample data and with the Java server.
+- Landmarks, a skip link, and focus rings in the accent color (a focused card's whole card gets the ring).
+- 44px targets on mobile, and no horizontal scroll at 360px.
+- Tabs use arrow keys. Radio groups use roving tabindex. Menus use arrow keys, and Esc returns focus.
+- Dialogs trap focus and restore it only if nothing else has taken it.
+- One polite announcer gives short summaries.
+- All tinted chips meet AA in both themes. Verified with axe-core 4.10.2: zero violations on every
+  route, in both themes, at 1440 and 390, including the compose dialog, palette and account menu,
+  with sample data and with the Java server.
 
-## Retired in this version
+## Retired
 
-The left sidebar, Sources panel, Today dashboard and its widgets, Demo pill, Commands button,
-theme button, the yellow highlighter brand (including match highlights, title swipes and the logo), hard offset shadows,
-colored type badges, level pips and reading bars, answer boxes, avatars on posts, segmented controls on
-library rows, and pink error panels.
+The first version's sidebar, Sources panel, Today dashboard widgets, yellow highlighter brand and
+hard offset shadows. From the plain version: rows without images, uncolored meta lines, and blank
+empty states.
 
 ## Demo data
 
-`assets/js/mock.js` implements every endpoint, with the same validation and error envelopes as the server and 300–900ms
-of latency. It turns on with `?mock=1`, or automatically when `/api/health` can't be reached. The avatar menu
-can simulate offline sources or server errors.
+`assets/js/mock.js` implements every endpoint, with the same validation and error envelopes as the
+server and 300–900ms of latency. Mock stories carry stable placeholder photos
+(`picsum.photos/seed/<id>`); some are deliberately `null` so the generated tiles get used too. It
+turns on with `?mock=1`, or automatically when `/api/health` can't be reached.

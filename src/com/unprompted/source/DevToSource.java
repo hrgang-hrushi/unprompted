@@ -84,10 +84,12 @@ public class DevToSource implements ContentSource {
     public ArrayList<NewsArticle> topAiArticles(int limit) throws SourceUnavailableException {
         ArrayList<NewsArticle> news = new ArrayList<>();
         for (Map<String, Object> article : fetch(BASE + "?tag=ai&top=7&per_page=" + limit)) {
-            news.add(new NewsArticle("devto-" + Json.getString(article, "id", ""), title(article),
+            NewsArticle item = new NewsArticle("devto-" + Json.getString(article, "id", ""), title(article),
                     Json.getString(article, "url", ""), getName(), summary(article), author(article),
                     Json.getInstant(article, "published_at"), tags(article),
-                    Json.getInt(article, "positive_reactions_count", 0), Json.getInt(article, "comments_count", 0)));
+                    Json.getInt(article, "positive_reactions_count", 0), Json.getInt(article, "comments_count", 0));
+            item.setImage(image(article));
+            news.add(item);
         }
         return news;
     }
@@ -106,10 +108,12 @@ public class DevToSource implements ContentSource {
     private Tutorial toTutorial(Map<String, Object> article) {
         ArrayList<String> tags = tags(article);
         int minutes = Json.getInt(article, "reading_time_minutes", 5);
-        return new Tutorial("devto-" + Json.getString(article, "id", ""), title(article),
+        Tutorial tutorial = new Tutorial("devto-" + Json.getString(article, "id", ""), title(article),
                 Json.getString(article, "url", ""), getName(), summary(article), author(article),
                 Json.getInstant(article, "published_at"), tags,
                 Json.getInt(article, "positive_reactions_count", 0), minutes, guessLevel(title(article), tags, minutes));
+        tutorial.setImage(image(article));
+        return tutorial;
     }
 
     /**
@@ -127,6 +131,12 @@ public class DevToSource implements ContentSource {
             return "Advanced";
         }
         return "Intermediate";
+    }
+
+    /** DEV already gives us a picture: the article's cover image, or its generated social card. */
+    private static String image(Map<String, Object> article) {
+        String cover = Json.getString(article, "cover_image", null);
+        return Text.isHttpUrl(cover) ? cover : Json.getString(article, "social_image", null);
     }
 
     private static String title(Map<String, Object> article) {

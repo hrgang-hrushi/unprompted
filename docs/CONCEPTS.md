@@ -27,7 +27,8 @@ All paths below are under `src/com/unprompted/` unless they start with `test/`.
 | `service/SearchService.java`: `gather()` | Each source gets its own try/catch (`ExecutionException`, `TimeoutException`, `InterruptedException`), so one failing website becomes a warning instead of a failed search. |
 | `service/NewsService.java`: `fetchLive()` and `getNews()` | `fetchLive()` has two separate try/catch blocks: if Hacker News is down, DEV Community still shows. If both fail, `getNews()` falls back to an earlier cached list, or else to `seed/news.json` (via `loadSeed()`) with `offline: true`. |
 | `service/LibraryService.java`: `add()` | Throws `DuplicateResourceException` when the same URL is saved twice. `persist()` turns a disk `IOException` into a friendly message. |
-| `service/DistillService.java`: `checkUrl()`, `download()`, `readCapped()` | Validation throws `InvalidInputException` (bad or unsafe URLs). Network errors become `SourceUnavailableException`. PDFs, images and empty pages throw `ContentExtractionException`. `readCapped()` uses try-with-resources. |
+| `util/SafeFetcher.java`: `checkUrl()`, `fetch()`, `readCapped()`; `service/DistillService.java`: `download()`, `extract()` | The URL safety code lives in `SafeFetcher` (shared with `PageMetaService`). `checkUrl()` throws `InvalidInputException` (bad or unsafe URLs). Network errors become `SourceUnavailableException`; too many redirects, PDFs, images and empty pages throw `ContentExtractionException`. `readCapped()` uses try-with-resources. |
+| `service/PageMetaService.java`: `lookup()`, `enrich()` | Cover pictures are a "nice to have", so `lookup()` catches **every** failure (unsafe URL, timeout, 404, broken HTML) and returns an empty answer instead of an error. `enrich()` waits on futures with a time budget and treats `TimeoutException` as "show it without a picture for now". |
 | `util/JsonStore.java`: `save()`, `load()` | `save()` uses try-with-resources on a `BufferedWriter`, then a safe rename so a crash never leaves a half-written file. `load()` catches a corrupt file, moves it aside, retries once from the seed, and otherwise starts empty. |
 | `service/LibraryService.java`, `CommunityService.java`, `UserService.java` | If saving to disk fails, the catch block **undoes** the in-memory change before re-throwing, so what you see always matches what's on disk. |
 | `web/StaticFileHandler.java`: `handle()` | `finally { exchange.close(); }` runs on every path out of the method: early returns, success and errors. |
@@ -39,7 +40,7 @@ All paths below are under `src/com/unprompted/` unless they start with `test/`.
 |---|---|
 | `model/Resource.java` (abstract) | You can't create a plain `Resource`. It declares `getType()`, `getTypeLabel()` and `describeMeta()` as **abstract**. |
 | `model/NewsArticle`, `Tutorial`, `Documentation`, `Discussion`, `Repository` | Five subclasses `extend Resource`. Each adds its own fields (comments, reading time, framework, answers, stars) and `@Override`s the three abstract methods. |
-| `model/Resource.java`: `toJson()` | The template method. It is written once, but its calls to `getType()` and `describeMeta()` run the subclass's version, so each kind produces a different `meta` object. In the UI every result uses the same calm layout, but each type fills its meta line with its own facts (points and time, reading time, framework and "Official", answers, language and stars). That one line is where this polymorphism is visible. |
+| `model/Resource.java`: `toJson()` | The template method. It is written once, but its calls to `getType()` and `describeMeta()` run the subclass's version, so each kind produces a different `meta` object. In the UI every result uses the same card, but each type fills the card footer with its own facts and a tinted type chip (points and comments, reading time and level, framework and "Official", answered and answer count, language, stars and forks). That footer is where this polymorphism is visible. |
 | `model/Resource.java`: `fromJson()` | The return type is `Resource`, but the object it returns is a `Tutorial`, `Repository`, ..., chosen from the `"type"` field. |
 | `model/Resource.java`: `equals()` / `hashCode()` | Overrides `Object`'s methods so that two resources linking to the same page count as equal. `ArrayList.contains()` relies on this for dedupe and duplicate detection. |
 | `service/SearchService.java`: `relevance()` | `instanceof Documentation` checks the real class at run time to give official docs a ranking boost. |
@@ -76,9 +77,10 @@ All paths below are under `src/com/unprompted/` unless they start with `test/`.
 ## How to demo it quickly
 
 ```
-./run.sh test     # 45 checks: JSON (incl. nesting limit), polymorphic toJson/fromJson, dedupe,
+./run.sh test     # 50 checks: JSON (incl. nesting limit), polymorphic toJson/fromJson, dedupe,
                   # ranking, distill extraction, SSRF guard (incl. IPv6 tricks), duplicate saves,
-                  # handle validation, and a real server rejecting non-JSON bodies (415)
+                  # handle validation, a real server rejecting non-JSON bodies (415), and
+                  # cover-picture parsing (og:image, relative URLs, broken HTML, unsafe URLs)
 ./run.sh          # then open http://localhost:8080
 ```
 

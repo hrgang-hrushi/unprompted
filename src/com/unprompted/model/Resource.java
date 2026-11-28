@@ -34,6 +34,7 @@ public abstract class Resource {
     private Instant publishedAt;
     private ArrayList<String> tags;
     private int score;
+    private String image; // a cover picture for the card (http/https URL), or null if we don't know one
 
     protected Resource(String id, String title, String url, String source, String summary,
                        String author, Instant publishedAt, ArrayList<String> tags, int score) {
@@ -75,6 +76,7 @@ public abstract class Resource {
         json.put("url", url);
         json.put("source", source);
         json.put("summary", summary);
+        json.put("image", image); // always present: null when there is no picture
         json.put("author", author);
         json.put("publishedAt", publishedAt);
         json.put("tags", new ArrayList<>(tags));
@@ -116,7 +118,17 @@ public abstract class Resource {
         ArrayList<String> tags = Json.requireStringList(json, "tags");
         int score = Json.getInt(json, "score", 0);
         Map<String, Object> meta = Json.asObject(json.get("meta"));
+        String image = Json.requireString(json, "image", null);
 
+        Resource resource = build(type, id, title, url, source, summary, author, publishedAt, tags, score, meta);
+        resource.setImage(image);
+        return resource;
+    }
+
+    /** Creates the subclass that matches the type name. */
+    private static Resource build(String type, String id, String title, String url, String source, String summary,
+                                  String author, Instant publishedAt, ArrayList<String> tags, int score,
+                                  Map<String, Object> meta) throws InvalidInputException {
         switch (type) {
             case "news":
                 return new NewsArticle(id, title, url, source, summary, author, publishedAt, tags, score,
@@ -241,6 +253,18 @@ public abstract class Resource {
 
     public int getScore() {
         return score;
+    }
+
+    public String getImage() {
+        return image;
+    }
+
+    /**
+     * Sets the cover picture. Only plain http(s) addresses are kept (anything else, such as a
+     * "data:" or "javascript:" URL, becomes null) because the browser loads it directly.
+     */
+    public void setImage(String image) {
+        this.image = Text.isHttpUrl(image) && image.length() <= 2000 ? image.trim() : null;
     }
 
     public void setScore(int score) {

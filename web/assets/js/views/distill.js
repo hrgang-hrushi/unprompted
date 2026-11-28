@@ -4,7 +4,7 @@ import { html, icon, setHTML, isHttpUrl, domainOf, prefersReducedMotion, plural 
 import { api } from "../api.js";
 import { errorState, announce } from "../ui.js";
 import { navigate } from "../router.js";
-import { saveButton, bindCardActions, register } from "../cards.js";
+import { saveButton, bindCardActions, register, cover, favicon } from "../cards.js";
 
 const STAGES = ["Fetching the page…", "Cleaning it up…", "Pulling out key points…"];
 const EXAMPLES = [
@@ -155,10 +155,11 @@ export default {
           </div>
         </div>
         <article class="reader" aria-labelledby="reader-title">
-          <p class="reader-meta"><span>${site}</span>${d.author ? html`<span>${d.author}</span>` : ""}<span>${d.readingMinutes} min read</span></p>
+          ${d.image ? cover({ image: d.image, url: d.url, title: d.title, type: "tutorial", meta: {} }, "cover--hero") : ""}
+          <p class="reader-meta">${favicon(domainOf(d.url))}<span>${site}</span>${d.author ? html`<span>${d.author}</span>` : ""}<span>${d.readingMinutes} min read</span></p>
           <h1 class="reader-title" id="reader-title">${d.title}</h1>
           ${d.keyPoints?.length ? html`<section class="keypoints" aria-labelledby="kp-title">
-            <h2 id="kp-title">Key points</h2>
+            <h2 id="kp-title">${icon("check-circle", "i-sm")}Key points</h2>
             <ul>${d.keyPoints.map((k, n) => html`<li><button type="button" class="kp-item" data-kp="${n}">${k}</button></li>`)}</ul>
           </section>` : ""}
           ${ids.length ? html`<nav class="outline" aria-label="On this page">

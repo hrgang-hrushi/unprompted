@@ -46,13 +46,20 @@ public class NewsService {
     private final DevToSource devTo;
     private final JsonStore store;
     private final HealthService health;
+    private final PageMetaService pageMeta;
 
     // The cache: the last successful list and when we got it.
     private ArrayList<NewsArticle> cachedItems;
     private ArrayList<String> cachedWarnings;
     private Instant cachedAt;
 
-    public NewsService(HackerNewsSource hackerNews, DevToSource devTo, JsonStore store, HealthService health) {
+    /** How many stories at the top of each answer get a picture/summary, and how long we may wait for them. */
+    private static final int ENRICH_COUNT = 12;
+    private static final long ENRICH_BUDGET_MILLIS = 2500;
+
+    public NewsService(HackerNewsSource hackerNews, DevToSource devTo, JsonStore store, HealthService health,
+                       PageMetaService pageMeta) {
+        this.pageMeta = pageMeta;
         this.hackerNews = hackerNews;
         this.devTo = devTo;
         this.store = store;
@@ -114,14 +121,22 @@ public class NewsService {
             }
         }
 
-        ArrayList<Map<String, Object>> items = new ArrayList<>();
+        ArrayList<NewsArticle> chosen = new ArrayList<>();
         for (NewsArticle article : all) {
-            if (items.size() >= limit) {
+            if (chosen.size() >= limit) {
                 break;
             }
             if (topic.equals("all") || article.getTags().contains(topic)) {
-                items.add(article.toJson());
+                chosen.add(article);
             }
+        }
+        // Cover pictures and missing summaries for the top stories (never waits longer than the budget).
+        if (!offline) {
+            pageMeta.enrich(chosen, ENRICH_COUNT, ENRICH_BUDGET_MILLIS);
+        }
+        ArrayList<Map<String, Object>> items = new ArrayList<>();
+        for (NewsArticle article : chosen) {
+            items.add(article.toJson());
         }
 
         Map<String, Object> result = new LinkedHashMap<>();

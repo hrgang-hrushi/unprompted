@@ -166,7 +166,7 @@ export default {
     });
     root.addEventListener("click", (e) => {
       const t = e.target.closest("[data-type]");
-      if (t && !t.closest(".story")) go({ type: t.dataset.type });
+      if (t && !t.closest(".card")) go({ type: t.dataset.type });
     });
     let refocusSort = false;
     results.addEventListener("change", (e) => { if (e.target.matches("[data-sort-select]")) { refocusSort = true; go({ sort: e.target.value }); } });

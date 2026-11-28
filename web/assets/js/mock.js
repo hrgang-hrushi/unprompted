@@ -167,6 +167,7 @@ async function distill(body) {
     blocks: clone(art.blocks),
     links: clone(art.links),
     fetchedAt: new Date().toISOString(),
+    image: known?.image || null, // optional in the contract
   };
 }
 

@@ -75,13 +75,17 @@ public class GitHubSource implements ContentSource {
             if (repo == null || !Text.isHttpUrl(link)) {
                 continue;
             }
-            repos.add(new Repository("gh-" + Json.getString(repo, "id", ""),
-                    Json.getString(repo, "full_name", ""), link, getName(),
+            String fullName = Json.getString(repo, "full_name", "");
+            Repository repository = new Repository("gh-" + Json.getString(repo, "id", ""),
+                    fullName, link, getName(),
                     Text.collapseWhitespace(Text.unescapeHtml(Json.getString(repo, "description", ""))),
                     Json.getString(Json.asObject(repo.get("owner")), "login", ""),
                     Json.getInstant(repo, "pushed_at"), Json.getStringList(repo, "topics"),
                     Json.getInt(repo, "stargazers_count", 0), Json.getString(repo, "language", ""),
-                    Json.getInt(repo, "forks_count", 0)));
+                    Json.getInt(repo, "forks_count", 0));
+            // GitHub makes a social preview card for every public repository at this address.
+            repository.setImage("https://opengraph.githubassets.com/1/" + fullName);
+            repos.add(repository);
         }
         return repos;
     }

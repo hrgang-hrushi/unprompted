@@ -114,6 +114,7 @@ Codes: `INVALID_INPUT` 400, `NOT_FOUND` 404, `DUPLICATE` 409, `EXTRACTION_FAILED
   "url": "https://...",
   "source": "Hacker News",      // Hacker News | DEV Community | GitHub | Stack Overflow | Official Docs
   "summary": "Plain-text 1–3 sentences (may be empty string)",
+  "image": "https://…/cover.jpg",   // cover picture URL (http/https only) or null — always present
   "author": "pg",
   "publishedAt": "2026-11-26T14:03:00Z",   // may be null
   "tags": ["llm", "agents"],
@@ -121,6 +122,15 @@ Codes: `INVALID_INPUT` 400, `NOT_FOUND` 404, `DUPLICATE` 409, `EXTRACTION_FAILED
   "meta": { }                   // type-specific, see below
 }
 ```
+`image`: a plain URL the browser loads directly (not proxied), or `null` when unknown.
+DEV Community items use the article's cover/social image; GitHub repositories use GitHub's
+social preview card; Hacker News items get the linked page's `og:image`/`twitter:image`
+(tracking pixels and non-http(s) URLs are dropped). For HN items with an empty summary, the
+page's `og:description`/meta description (plain text, ≤ ~220 chars) fills `summary`.
+Enrichment is best-effort: `/api/news` waits at most ~2.5 s (search: ~1.5 s) for the top 12
+items, lookups continue in the background and are cached for 60 min, so a second request
+usually has more images. Any failure just leaves `image: null`. Seed/offline items may be `null`.
+
 `meta` by type:
 - news: `{ "comments": 120, "domain": "anthropic.com" }`
 - tutorial: `{ "readingMinutes": 7, "level": "Beginner" }`  (Beginner|Intermediate|Advanced)

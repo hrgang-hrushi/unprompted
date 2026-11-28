@@ -5,6 +5,7 @@ import com.unprompted.service.DistillService;
 import com.unprompted.service.HealthService;
 import com.unprompted.service.LibraryService;
 import com.unprompted.service.NewsService;
+import com.unprompted.service.PageMetaService;
 import com.unprompted.service.SearchService;
 import com.unprompted.service.UserService;
 import com.unprompted.source.ContentSource;
@@ -76,8 +77,9 @@ public class App {
             System.exit(1);
         }
 
-        NewsService news = new NewsService(hackerNews, devTo, store, health);
-        SearchService search = new SearchService(sources, store, health, library);
+        PageMetaService pageMeta = new PageMetaService(); // shared: one cache of cover pictures
+        NewsService news = new NewsService(hackerNews, devTo, store, health, pageMeta);
+        SearchService search = new SearchService(sources, store, health, library, pageMeta);
         DistillService distill = new DistillService();
 
         WebServer server = new WebServer(home.resolve("web"));
@@ -101,6 +103,25 @@ public class App {
         System.out.println("  Press Ctrl+C to stop.");
         System.out.println();
         openBrowser(url);
+        warmUpNews(news);
+    }
+
+    /**
+     * Loads the default news feed once in the background, so the sources and the cover-picture
+     * cache are ready before the user opens the page. Failures are only logged.
+     */
+    private static void warmUpNews(NewsService news) {
+        // CONCEPT: Threads — a daemon thread runs alongside the server and never keeps the
+        // program alive by itself, so startup isn't delayed and Ctrl+C still exits at once.
+        Thread warmUp = new Thread(() -> {
+            try {
+                news.getNews("all", 30, false);
+            } catch (Exception ex) {
+                System.err.println("[news] Warm-up skipped: " + ex.getMessage());
+            }
+        }, "news-warm-up");
+        warmUp.setDaemon(true);
+        warmUp.start();
     }
 
     private static void registerRoutes(WebServer server, NewsService news, SearchService search, DistillService distill,

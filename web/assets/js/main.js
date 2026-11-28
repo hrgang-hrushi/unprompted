@@ -48,6 +48,13 @@ async function accountMenu(anchor) {
 }
 
 function bindChrome() {
+  // Covers and favicons that fail to load are removed; the generated tile or monogram
+  // underneath stays, so there is never a broken-image icon or a layout shift.
+  document.addEventListener("error", (e) => {
+    const t = e.target;
+    if (t && t.tagName === "IMG" && (t.hasAttribute("data-cover") || t.hasAttribute("data-fav"))) t.remove();
+  }, true);
+
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-action]");
     if (a) {

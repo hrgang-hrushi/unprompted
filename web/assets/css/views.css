@@ -150,3 +150,30 @@
 .status-word { text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; }
 .search-status { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 36px; }
 .search-bar { margin-bottom: var(--s-1); }
+.sk-lead { aspect-ratio: 16 / 9; border-radius: var(--r-lg); margin-bottom: var(--s-4); }
+.topics { margin-bottom: var(--s-6); }
+/* ---- Card language in Library and Community ---- */
+.card[data-status="done"] .card-title { color: var(--ink-2); }
+.card .note-line { margin-top: 2px; }
+.card .note-text { padding: 6px 12px; border-left: 2px solid color-mix(in srgb, var(--hue-amber) 50%, var(--line)); background: color-mix(in srgb, var(--hue-amber) 6%, var(--surface)); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.avatar-sm { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; font-size: 10px; font-weight: var(--w-strong); color: hsl(var(--h) 35% var(--ph-ink-l)); background: hsl(var(--h) var(--ph-s) var(--ph-l1)); }
+.src-handle { color: var(--ink-3); }
+.card--post .card-sum { -webkit-line-clamp: 3; }
+.card .vote { margin-right: 8px; }
+
+/* ---- Distill reader: hero, tinted key points, first paragraph, code ---- */
+.cover--hero { aspect-ratio: 16 / 9; border-radius: var(--r-lg); margin-bottom: var(--s-6); box-shadow: var(--card-shadow); }
+.reader-meta { align-items: center; }
+.reader-meta .fav { margin-right: 8px; }
+.reader-meta > .fav + span::before { content: none; }
+.keypoints { background: color-mix(in srgb, var(--hue-green) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--hue-green) 22%, var(--line)); }
+.keypoints h2 { display: flex; align-items: center; gap: 8px; color: var(--hue-green); font-weight: var(--w-strong); }
+.keypoints li::marker { color: var(--hue-green); }
+.prose > p:first-child { font-size: 1.3125rem; line-height: 1.6; color: var(--ink); }
+.code { background: #16171b; border: 1px solid #26272d; box-shadow: var(--card-shadow); }
+.code figcaption { color: #9a9aa4; border-bottom: 1px solid #26272d; }
+.code-copy { color: #c9c9d1; }
+.code-copy:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.code pre { color: #e6e6ea; padding-top: 14px; }
+.cover--hero { aspect-ratio: 2 / 1; } @media (max-width: 760px) { .cover--hero { aspect-ratio: 16 / 9; } }
+[data-results] > .empty, [data-feed] > .empty, [data-list] > .empty { margin-top: var(--s-4); }

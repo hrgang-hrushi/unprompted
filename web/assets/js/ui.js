@@ -250,32 +250,51 @@ export function initRadioGroups() {
 }
 
 // ---------------------------------------------------------------- async states
-export function skeletonRows(n = 5) {
+export function skeletonRows(n = 5, { thumb = true } = {}) {
   return html`<div class="feed" aria-hidden="true">${Array.from({ length: n }, (_, i) => html`
-    <div class="sk-story">
-      <div class="sk sk-title" style="width:${58 + (i * 13) % 32}%"></div>
-      <div class="sk sk-line" style="width:${80 + (i * 7) % 18}%"></div>
-      <div class="sk sk-line" style="width:${26 + (i * 11) % 14}%"></div>
+    <div class="sk-card${thumb ? " sk-card--thumb" : ""}">
+      <div class="sk-lines">
+        <div class="sk sk-line" style="width:${22 + (i * 7) % 14}%"></div>
+        <div class="sk sk-title" style="width:${62 + (i * 13) % 30}%"></div>
+        <div class="sk sk-line" style="width:${84 + (i * 7) % 14}%"></div>
+        <div class="sk sk-line" style="width:${40 + (i * 11) % 18}%"></div>
+      </div>
+      ${thumb ? html`<div class="sk sk-thumb"></div>` : ""}
     </div>`)}</div>`;
 }
 
-/** Empty: a title, one line, at most two plain actions. */
+/** A small drawing made of soft shapes: stacked cards, or a card with a mark for errors. */
+function glyph(kind = "empty") {
+  return raw(`<svg class="glyph glyph--${kind}" viewBox="0 0 96 72" aria-hidden="true">
+    <rect x="18" y="14" width="60" height="44" rx="9" class="g-back"/>
+    <rect x="10" y="20" width="60" height="44" rx="9" class="g-front"/>
+    <rect x="19" y="31" width="30" height="5" rx="2.5" class="g-line"/>
+    <rect x="19" y="41" width="40" height="5" rx="2.5" class="g-line g-line--soft"/>
+    ${kind === "error"
+      ? `<circle cx="72" cy="18" r="11" class="g-dot"/><rect x="71" y="12" width="2" height="8" rx="1" class="g-ink"/><circle cx="72" cy="23.5" r="1.3" class="g-ink"/>`
+      : `<circle cx="72" cy="18" r="11" class="g-dot"/><path d="M67 18.5l3.2 3.2 6-6.4" class="g-stroke"/>`}
+  </svg>`);
+}
+
+/** Empty: a small drawing, a title, one line, at most two plain actions. */
 export function emptyState({ title, body, actions = "" }) {
   return html`<div class="empty" role="status">
+    ${glyph("empty")}
     <h2 class="empty-title">${title}</h2>
     ${body ? html`<p class="empty-body">${body}</p>` : ""}
     ${actions ? html`<div class="empty-actions">${actions}</div>` : ""}
   </div>`;
 }
 
-/** Error: one quiet line with the server's message and hint, and Retry. */
-export function errorState(err, { retryLabel = "Retry" } = {}) {
+/** Error: the server's message and hint, calmly, with Retry. */
+export function errorState(err, { retryLabel = "Try again" } = {}) {
   const code = err?.code && err.code !== "INTERNAL" ? err.code : err?.status ? `HTTP ${err.status}` : "";
-  return html`<div class="notice notice--error" role="alert">
-    <b>${err?.message || "That didn't load."}</b>
-    <button type="button" class="textbtn" data-retry>${retryLabel}</button>
-    <span class="muted">${err?.hint || "Check your connection and try again."}</span>
-    ${code ? html`<span class="notice-code">Error code ${code}</span>` : ""}
+  return html`<div class="empty empty--error" role="alert">
+    ${glyph("error")}
+    <h2 class="empty-title">${err?.message || "That didn't load."}</h2>
+    <p class="empty-body">${err?.hint || "Check your connection and try again."}</p>
+    <div class="empty-actions"><button type="button" class="btn btn--sm" data-retry>${icon("refresh", "i-sm")}${retryLabel}</button></div>
+    ${code ? html`<p class="notice-code">Error code ${code}</p>` : ""}
   </div>`;
 }
 

@@ -3,6 +3,7 @@ package com.unprompted.service;
 import com.unprompted.exception.InvalidInputException;
 import com.unprompted.exception.SourceUnavailableException;
 import com.unprompted.model.Documentation;
+import com.unprompted.model.NewsArticle;
 import com.unprompted.model.Resource;
 import com.unprompted.source.ContentSource;
 import com.unprompted.source.DocsSource;
@@ -48,6 +49,7 @@ public class SearchService {
     private final JsonStore store;
     private final HealthService health;
     private final LibraryService library;
+    private final PageMetaService pageMeta;
     private final ExecutorService pool;
 
     /** Recent merged answers, so switching tabs/sorts doesn't call every API again. */
@@ -83,7 +85,9 @@ public class SearchService {
         "regex", "big o notation", "data structures", "design patterns", "clean code",
     };
 
-    public SearchService(ArrayList<ContentSource> sources, JsonStore store, HealthService health, LibraryService library) {
+    public SearchService(ArrayList<ContentSource> sources, JsonStore store, HealthService health, LibraryService library,
+                         PageMetaService pageMeta) {
+        this.pageMeta = pageMeta;
         this.sources = sources;
         this.store = store;
         this.health = health;
@@ -134,12 +138,31 @@ public class SearchService {
         for (String t : TYPES) {
             counts.put(t, 0);
         }
-        ArrayList<Map<String, Object>> items = new ArrayList<>();
+        ArrayList<Resource> shown = new ArrayList<>();
         for (Resource resource : results) {
             counts.put(resource.getType(), (Integer) counts.get(resource.getType()) + 1);
-            if ((type.equals("all") || resource.getType().equals(type)) && items.size() < MAX_ITEMS) {
-                items.add(resource.toJson()); // CONCEPT: Polymorphism — each kind writes its own "meta".
+            if ((type.equals("all") || resource.getType().equals(type)) && shown.size() < MAX_ITEMS) {
+                shown.add(resource);
             }
+        }
+        // Cover pictures for the top news stories (other kinds already have one, or have only
+        // a generic site logo). Waits at most 1.5 seconds; the rest fills in for next time.
+        ArrayList<Resource> news = new ArrayList<>();
+        int newsInTop12 = 0;
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i) instanceof NewsArticle) {
+                news.add(shown.get(i));
+                if (i < 12) {
+                    newsInTop12++;
+                }
+            }
+        }
+        if (!answer.offline) {
+            pageMeta.enrich(news, newsInTop12, 1500);
+        }
+        ArrayList<Map<String, Object>> items = new ArrayList<>();
+        for (Resource resource : shown) {
+            items.add(resource.toJson()); // CONCEPT: Polymorphism — each kind writes its own "meta".
         }
 
         Map<String, Object> json = new LinkedHashMap<>();

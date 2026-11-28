@@ -12,6 +12,7 @@ import com.unprompted.model.User;
 import com.unprompted.service.CommunityService;
 import com.unprompted.service.DistillService;
 import com.unprompted.service.LibraryService;
+import com.unprompted.service.PageMetaService;
 import com.unprompted.service.SearchService;
 import com.unprompted.service.UserService;
 import com.unprompted.source.DevToSource;
@@ -55,6 +56,7 @@ public class TestRunner {
         userValidation();
         textHelpers();
         serverChecks();
+        pageMetaChecks();
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
@@ -409,6 +411,49 @@ public class TestRunner {
                 rejected == badHandles.length && user.getHandle().equals("mayabuilds"));
         user.setHandle("maya_2026");
         check("User handle: a valid handle is accepted", user.getHandle().equals("maya_2026"));
+    }
+
+    // ------------------------------------------------------------------ cover pictures
+
+    private static void pageMetaChecks() {
+        // Broken HTML on purpose: unclosed tags, single quotes, an unquoted attribute, entities.
+        String html = "<html><head><title>Story<meta property='og:image' content='/img/cover.png'>"
+                + "<meta name=description content=\"Plain &amp; simple &lt;b&gt;summary&lt;/b&gt; text\">"
+                + "<meta property=\"og:site_name\" content=\"Example News\"><div><p>unclosed";
+        PageMetaService.PageMeta meta = PageMetaService.parse(html, "https://news.example.com/2026/story.html");
+        check("PageMeta: relative og:image becomes absolute; description falls back to <meta name=description>",
+                "https://news.example.com/img/cover.png".equals(meta.getImage())
+                        && "Plain & simple summary text".equals(meta.getDescription())
+                        && "Example News".equals(meta.getSiteName()));
+
+        PageMetaService.PageMeta bad = PageMetaService.parse(
+                "<meta property=\"og:image\" content=\"javascript:alert(1)\">"
+                        + "<meta name=\"twitter:image\" content=\"https://t.example.com/pixel.gif\">"
+                        + "<meta property=\"og:description\" content=\"" + "word ".repeat(100) + "\">", "https://example.com/");
+        check("PageMeta: javascript: and tracking-pixel images are dropped; long descriptions are trimmed",
+                bad.getImage() == null && bad.getDescription().length() <= 221 && bad.getDescription().endsWith("…"));
+
+        PageMetaService service = new PageMetaService();
+        PageMetaService.PageMeta local = service.lookup("http://127.0.0.1:8080/api/me");
+        PageMetaService.PageMeta ftp = service.lookup("ftp://example.com/file");
+        PageMetaService.PageMeta missing = service.lookup("https://no-such-host-zzqq.example/");
+        check("PageMeta: unsafe or unreachable URLs give an empty answer, never an exception",
+                local.getImage() == null && ftp.getImage() == null && missing.getImage() == null && missing.getDescription() == null);
+
+        ArrayList<Resource> items = new ArrayList<>();
+        items.add(new NewsArticle("x", "Local", "http://localhost/secret", "Hacker News", "", "", null, new ArrayList<>(), 1, 0));
+        long start = System.currentTimeMillis();
+        service.enrich(items, 12, 2000);
+        check("PageMeta: enrich() leaves the item without a picture and stays within its time budget",
+                items.get(0).getImage() == null && System.currentTimeMillis() - start < 2500);
+
+        Resource resource = sampleResources().get(0);
+        resource.setImage("data:image/png;base64,AAAA");
+        boolean nullWhenUnsafe = resource.getImage() == null && resource.toJson().containsKey("image")
+                && resource.toJson().get("image") == null;
+        resource.setImage("https://cdn.example.com/a.jpg");
+        check("Resource.image: always in the JSON, null unless it is an http(s) URL",
+                nullWhenUnsafe && "https://cdn.example.com/a.jpg".equals(resource.toJson().get("image")));
     }
 
     // ------------------------------------------------------------------ server

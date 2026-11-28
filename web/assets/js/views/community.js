@@ -1,5 +1,6 @@
 // Community: top/new, tag filter, optimistic upvotes, compose dialog with live validation.
-import { html, icon, setHTML, relTime, fullDate, isHttpUrl } from "../util.js";
+import { html, icon, setHTML, relTime, fullDate, isHttpUrl, domainOf } from "../util.js";
+import { chip, hueOf } from "../cards.js";
 import { api } from "../api.js";
 import { loader, emptyState, skeletonRows, makeDialog, openDialog, toast, errorToast, announce } from "../ui.js";
 import { navigate } from "../router.js";
@@ -14,16 +15,20 @@ const RULES = { title: [4, 120], body: [10, 2000], tags: 5 };
 let refreshFeed = null;
 let composeOpen = null;
 
+const KIND_HUE = { resource: "blue", discovery: "teal", improvement: "violet" };
+
 function postTpl(p, i) {
   const k = KINDS[p.kind] || KINDS.resource;
-  return html`<article class="story" id="${p.id}" style="--i:${i}" aria-labelledby="pt-${p.id}">
-    <div class="story-main">
-      <h3 class="story-title" id="pt-${p.id}">${p.url ? html`<a href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title}</a>` : p.title}</h3>
-      <p class="story-sum">${p.body}</p>
-      <p class="story-meta"><span class="story-kind">${k.label}</span><span>@${p.author.handle}</span><span><time datetime="${p.createdAt}" title="${fullDate(p.createdAt)}">${relTime(p.createdAt)}</time></span></p>
-    </div>
-    <div class="story-actions">
-      <button type="button" class="vote" data-vote="${p.id}" aria-pressed="${p.votedByMe ? "true" : "false"}" aria-label="${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}, ${p.votes} ${p.votes === 1 ? "vote" : "votes"}">${icon("vote")}<span data-count="${p.id}" aria-hidden="true">${p.votes}</span></button>
+  return html`<article class="card card--post" id="${p.id}" style="--i:${i}" aria-labelledby="pt-${p.id}">
+    <div class="card-body">
+      <p class="src"><span class="avatar-sm" style="--h:${hueOf(p.author.handle)}" aria-hidden="true">${p.author.initials}</span><span class="src-name">${p.author.name}</span><span class="src-handle">@${p.author.handle}</span><span class="src-time"><time datetime="${p.createdAt}" title="${fullDate(p.createdAt)}">${relTime(p.createdAt)}</time></span></p>
+      <h3 class="card-title" id="pt-${p.id}">${p.url ? html`<a href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title}</a>` : p.title}</h3>
+      <p class="card-sum">${p.body}</p>
+      <div class="card-foot">
+        ${chip(k.label, KIND_HUE[p.kind] || "blue")}
+        <span class="facts">${p.tags.slice(0, 3).map((t) => html`<span>#${t}</span>`)}${p.url ? html`<span class="fact">${icon("link", "i-xs")}${domainOf(p.url)}</span>` : ""}</span>
+        <span class="card-actions"><button type="button" class="vote" data-vote="${p.id}" aria-pressed="${p.votedByMe ? "true" : "false"}" aria-label="${p.votedByMe ? "Remove your upvote" : "Upvote"}: ${p.title}, ${p.votes} ${p.votes === 1 ? "vote" : "votes"}">${icon("vote")}<span data-count="${p.id}" aria-hidden="true">${p.votes}</span></button></span>
+      </div>
     </div>
   </article>`;
 }
@@ -56,7 +61,7 @@ export default {
     const renderTags = () => setHTML(tagSel, html`<option value="" ${!tag ? html`selected` : ""}>All</option>${tags.map((t) => html`<option value="${t.name}" ${t.name === tag ? html`selected` : ""}>${t.name} (${t.count})</option>`)}`);
 
     const run = loader(feed, {
-      skeleton: skeletonRows(5),
+      skeleton: skeletonRows(5, { thumb: false }),
       fetch: () => api.community({ sort, tag }),
       isEmpty: (d) => { tags = d.tags; renderTags(); return !d.posts.length; },
       announceEmpty: "No posts",

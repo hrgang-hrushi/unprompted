@@ -4,24 +4,12 @@ import com.unprompted.exception.ContentExtractionException;
 import com.unprompted.exception.InvalidInputException;
 import com.unprompted.exception.SourceUnavailableException;
 import com.unprompted.exception.UnpromptedException;
-import com.unprompted.util.Http;
+import com.unprompted.util.SafeFetcher;
 import com.unprompted.util.Text;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.Inet4Address;
-import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.UnknownHostException;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -31,7 +19,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.zip.GZIPInputStream;
 
 /**
  * "Online Data Collection": downloads a web page and turns it into a clean reading view —
@@ -48,7 +35,6 @@ import java.util.zip.GZIPInputStream;
 public class DistillService {
 
     private static final int MAX_BYTES = 2 * 1024 * 1024;
-    private static final int MAX_REDIRECTS = 3;
     private static final Duration TIMEOUT = Duration.ofSeconds(8);
     private static final int WORDS_PER_MINUTE = 230;
 
@@ -75,11 +61,6 @@ public class DistillService {
     private static final Pattern LINK = Pattern.compile("(?is)<a\\b([^>]*)>(.{0,3000}?)</a\\s*>");
     /** Wikipedia-style markers such as [1], [a], [edit] or [citation needed]. */
     private static final Pattern CITATION = Pattern.compile("\\[\\s*(edit|\\d+|[a-z]|citation needed|note \\d+)\\s*\\]", Pattern.CASE_INSENSITIVE);
-
-    private final HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(TIMEOUT)
-            .followRedirects(HttpClient.Redirect.NEVER) // we follow redirects ourselves, checking each one
-            .build();
 
     /** One piece of the reading view: a heading, paragraph, list item, quote or code block. */
     public static class Block {
@@ -127,263 +108,41 @@ public class DistillService {
         return extract(page.html, page.url.toString());
     }
 
-    // ================================================================== URL safety
+    // ================================================================== URL safety + download
 
-    /**
-     * Makes sure a URL is safe for the server to fetch.
-     *
-     * @throws InvalidInputException if it isn't http(s), or it points at a local/private address
-     */
+    /** Checks that a URL is safe for the server to fetch (see {@link SafeFetcher#checkUrl}). */
     public static URI checkUrl(String rawUrl) throws InvalidInputException {
-        if (Text.isBlank(rawUrl)) {
-            throw new InvalidInputException("Paste a link to distill.", "For example https://docs.python.org/3/tutorial/");
-        }
-        URI uri;
-        try {
-            uri = new URI(rawUrl.trim());
-        } catch (URISyntaxException ex) {
-            throw new InvalidInputException("That doesn't look like a web address.",
-                    "Copy the full link from your browser's address bar, starting with https://");
-        }
-        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-        if (!scheme.equals("http") && !scheme.equals("https")) {
-            throw new InvalidInputException("Only http:// and https:// links can be distilled.",
-                    "Copy the full link from your browser's address bar, starting with https://");
-        }
-        String host = uri.getHost();
-        if (host == null || host.isBlank()) {
-            throw new InvalidInputException("That link has no website name in it.", "Check the link and try again.");
-        }
-        String lowerHost = host.toLowerCase(Locale.ROOT);
-        if (lowerHost.equals("localhost") || lowerHost.endsWith(".localhost") || lowerHost.endsWith(".local")
-                || lowerHost.endsWith(".internal")) {
-            throw new InvalidInputException("Links to this computer or a private network can't be distilled.",
-                    "Use a public web page instead.");
-        }
-        // Known limitation (a "time-of-check / time-of-use" gap): HttpClient looks the host up
-        // again when it connects, so a DNS server that changes its answer between our check
-        // and the connection ("DNS rebinding") could still sneak through. Fixing that fully
-        // needs connecting to the exact IP we checked, which HttpClient doesn't support.
-        try {
-            // Look up every IP address of the host and refuse if ANY is private.
-            for (InetAddress address : InetAddress.getAllByName(host)) {
-                if (isPrivateAddress(address)) {
-                    throw new InvalidInputException("Links to this computer or a private network can't be distilled.",
-                            "Use a public web page instead.");
-                }
-            }
-        } catch (UnknownHostException ex) {
-            throw new InvalidInputException("We couldn't find the website \"" + host + "\".",
-                    "Check the spelling of the link, or your internet connection.");
-        }
-        return uri;
+        return SafeFetcher.checkUrl(rawUrl);
     }
 
-    /** True for loopback (127.x), private (10.x, 172.16–31.x, 192.168.x), link-local (169.254.x) and similar. */
+    /** True for loopback, private and link-local addresses (see {@link SafeFetcher#isPrivateAddress}). */
     public static boolean isPrivateAddress(InetAddress address) {
-        if (address.isLoopbackAddress() || address.isAnyLocalAddress() || address.isLinkLocalAddress()
-                || address.isSiteLocalAddress() || address.isMulticastAddress()) {
-            return true;
-        }
-        byte[] b = address.getAddress();
-        if (address instanceof Inet4Address) {
-            int first = b[0] & 0xff;
-            int second = b[1] & 0xff;
-            return first == 0                                   // "this network"
-                    || (first == 100 && second >= 64 && second <= 127) // carrier-grade NAT
-                    || (first == 192 && second == 0 && (b[2] & 0xff) == 0)
-                    || (first == 198 && (second == 18 || second == 19)) // benchmarking
-                    || first >= 240;                            // reserved + broadcast
-        }
-        if (address instanceof Inet6Address) {
-            if ((b[0] & 0xfe) == 0xfc) {
-                return true; // fc00::/7 unique-local addresses
-            }
-            if ((b[0] & 0xff) == 0xfe && (b[1] & 0xc0) == 0x80) {
-                return true; // fe80::/10 link-local (also caught by isLinkLocalAddress above)
-            }
-            // Some IPv6 addresses carry an IPv4 address inside them. Pull it out and check it too,
-            // otherwise "::127.0.0.1" or "64:ff9b::a00:1" (= 10.0.0.1) would slip through.
-            byte[] embedded = embeddedIpv4(b);
-            if (embedded != null) {
-                try {
-                    return isPrivateAddress(InetAddress.getByAddress(embedded));
-                } catch (UnknownHostException ex) {
-                    return true; // can't happen for 4 bytes; refuse to be safe
-                }
-            }
-        }
-        return false;
+        return SafeFetcher.isPrivateAddress(address);
     }
 
-    /**
-     * Returns the IPv4 address hidden inside an IPv6 address, or null if there is none:
-     * IPv4-compatible ::a.b.c.d, NAT64 64:ff9b::a.b.c.d, and 6to4 2002:aabb:ccdd::.
-     * (IPv4-mapped ::ffff:a.b.c.d is already turned into an Inet4Address by Java.)
-     */
-    private static byte[] embeddedIpv4(byte[] b) {
-        boolean firstTwelveZero = true;
-        for (int i = 0; i < 12; i++) {
-            if (b[i] != 0) {
-                firstTwelveZero = false;
-            }
-        }
-        if (firstTwelveZero) {
-            // "::" and "::1" are already caught above (any-local / loopback).
-            return new byte[] {b[12], b[13], b[14], b[15]};
-        }
-        boolean nat64 = (b[0] & 0xff) == 0x00 && (b[1] & 0xff) == 0x64 && (b[2] & 0xff) == 0xff && (b[3] & 0xff) == 0x9b;
-        for (int i = 4; i < 12 && nat64; i++) {
-            if (b[i] != 0) {
-                nat64 = false;
-            }
-        }
-        if (nat64) {
-            return new byte[] {b[12], b[13], b[14], b[15]};
-        }
-        if ((b[0] & 0xff) == 0x20 && (b[1] & 0xff) == 0x02) { // 6to4: 2002:AABB:CCDD::/48
-            return new byte[] {b[2], b[3], b[4], b[5]};
-        }
-        return null;
-    }
-
-    // ================================================================== downloading
-
+    /** Downloads the page safely, then turns HTTP errors and non-HTML answers into friendly exceptions. */
     private Page download(URI start) throws UnpromptedException {
-        URI current = start;
-        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-            HttpRequest request = HttpRequest.newBuilder(current)
-                    .timeout(TIMEOUT)
-                    .header("User-Agent", Http.USER_AGENT)
-                    .header("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
-                    .header("Accept-Encoding", "gzip")
-                    .GET()
-                    .build();
-            HttpResponse<InputStream> response;
-            // CONCEPT: Exception Handling — low-level network errors become friendly messages.
-            try {
-                response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            } catch (HttpTimeoutException ex) {
-                throw new SourceUnavailableException("That site took longer than 8 seconds to answer.",
-                        "Try again in a moment, or try a different page.", ex);
-            } catch (IOException ex) {
-                throw new SourceUnavailableException("We couldn't reach that site.",
-                        "Check the link and your internet connection.", ex);
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                throw new SourceUnavailableException("The download was cancelled.", "Try again.", ex);
-            }
-
-            int status = response.statusCode();
-            if (status >= 300 && status < 400 && response.headers().firstValue("Location").isPresent()) {
-                closeQuietly(response.body());
-                String location = response.headers().firstValue("Location").get();
-                try {
-                    URI next = current.resolve(new URI(location.trim().replace(" ", "%20")));
-                    current = checkUrl(next.toString()); // a redirect must be safe too
-                } catch (URISyntaxException ex) {
-                    throw new ContentExtractionException("That site redirected us to a broken address.",
-                            "Open the link in your browser and copy the final address.", ex);
-                }
-                continue;
-            }
-            if (status >= 400) {
-                closeQuietly(response.body());
-                if (status >= 500) {
-                    throw new SourceUnavailableException("That site is having trouble right now (HTTP " + status + ").",
-                            "Try again later.");
-                }
-                throw new ContentExtractionException("That page answered with HTTP " + status
-                        + (status == 404 ? " (not found)" : status == 403 ? " (access denied)" : "") + ".",
-                        "Check the link, or open it in your browser to see what's wrong.");
-            }
-
-            String contentType = response.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT);
-            if (!contentType.isEmpty() && !contentType.contains("html")) {
-                closeQuietly(response.body());
-                throw new ContentExtractionException("That link is " + describeType(contentType) + ", not a web page.",
-                        "Distill works on articles and documentation pages. Open this one directly instead.");
-            }
-            byte[] bytes = readCapped(response);
-            String html = new String(bytes, pickCharset(contentType, bytes));
-            if (contentType.isEmpty() && !html.trim().startsWith("<")) {
-                throw new ContentExtractionException("That link doesn't look like a web page.",
-                        "Distill works on articles and documentation pages.");
-            }
-            return new Page(current, html);
+        SafeFetcher.FetchedPage fetched = SafeFetcher.fetch(start, TIMEOUT, MAX_BYTES);
+        int status = fetched.getStatus();
+        if (status >= 500) {
+            throw new SourceUnavailableException("That site is having trouble right now (HTTP " + status + ").",
+                    "Try again later.");
         }
-        throw new ContentExtractionException("That link redirected too many times.",
-                "Open it in your browser and copy the final address.");
-    }
-
-    /** Reads at most 2 MB; anything after that is ignored (articles are much smaller). */
-    private static byte[] readCapped(HttpResponse<InputStream> response) throws SourceUnavailableException {
-        boolean gzip = response.headers().firstValue("Content-Encoding").orElse("").equalsIgnoreCase("gzip");
-        // CONCEPT: Exception Handling — try-with-resources closes the network stream for us.
-        try (InputStream raw = response.body();
-             InputStream in = gzip ? new GZIPInputStream(raw) : raw) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[16384];
-            int read;
-            while (out.size() < MAX_BYTES && (read = in.read(buffer, 0, Math.min(buffer.length, MAX_BYTES - out.size()))) != -1) {
-                out.write(buffer, 0, read);
-            }
-            return out.toByteArray();
-        } catch (IOException ex) {
-            throw new SourceUnavailableException("The download from that site was interrupted.", "Try again.", ex);
+        if (status >= 300) {
+            throw new ContentExtractionException("That page answered with HTTP " + status
+                    + (status == 404 ? " (not found)" : status == 403 ? " (access denied)" : "") + ".",
+                    "Check the link, or open it in your browser to see what's wrong.");
         }
-    }
-
-    private static void closeQuietly(InputStream in) {
-        try {
-            in.close();
-        } catch (IOException ignored) {
-            // nothing useful to do: we are throwing the body away anyway
+        if (!fetched.looksLikeHtml()) {
+            throw new ContentExtractionException("That link is " + SafeFetcher.describeType(fetched.getContentType())
+                    + ", not a web page.", "Distill works on articles and documentation pages. Open this one directly instead.");
         }
-    }
-
-    private static String describeType(String contentType) {
-        if (contentType.contains("pdf")) {
-            return "a PDF";
+        String html = fetched.getText();
+        if (fetched.getContentType().isEmpty() && !html.trim().startsWith("<")) {
+            throw new ContentExtractionException("That link doesn't look like a web page.",
+                    "Distill works on articles and documentation pages.");
         }
-        if (contentType.startsWith("image/")) {
-            return "an image";
-        }
-        if (contentType.startsWith("video/") || contentType.startsWith("audio/")) {
-            return "a video or audio file";
-        }
-        if (contentType.contains("json") || contentType.contains("xml")) {
-            return "data (" + contentType.split(";")[0].trim() + ")";
-        }
-        if (contentType.startsWith("text/plain")) {
-            return "a plain text file";
-        }
-        return "a file (" + contentType.split(";")[0].trim() + ")";
-    }
-
-    /** Uses the charset from the Content-Type header or a &lt;meta charset&gt; tag; UTF-8 otherwise. */
-    private static Charset pickCharset(String contentType, byte[] bytes) {
-        String declared = null;
-        // "text/html; charset=utf-8" → "utf-8"
-        Matcher header = Pattern.compile("charset=([\\w.:-]+)").matcher(contentType);
-        if (header.find()) {
-            declared = header.group(1);
-        } else {
-            String head = new String(bytes, 0, Math.min(bytes.length, 4096), StandardCharsets.ISO_8859_1);
-            // <meta charset="utf-8"> or <meta http-equiv=... content="text/html; charset=utf-8">
-            Matcher meta = Pattern.compile("(?i)<meta[^>]+charset=[\"']?([\\w.:-]+)").matcher(head);
-            if (meta.find()) {
-                declared = meta.group(1);
-            }
-        }
-        try {
-            if (declared != null && Charset.isSupported(declared)) {
-                return Charset.forName(declared);
-            }
-        } catch (IllegalArgumentException ignored) {
-            // an unknown or badly spelled charset name: fall back to UTF-8
-        }
-        return StandardCharsets.UTF_8;
+        return new Page(fetched.getUrl(), html);
     }
 
     // ================================================================== extraction
