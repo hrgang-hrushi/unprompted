@@ -223,24 +223,3 @@ export const ARTICLES = [
     ],
   },
 ];
-
-// ---- Cover images and summaries (contract: `image` is null or an https URL) ----
-// Stable placeholder photos keyed by id. Some stay null on purpose so the generated
-// placeholder tiles get exercised too.
-const pic = (seed) => `https://picsum.photos/seed/${encodeURIComponent(seed)}/640/360`;
-const EXTRA_SUMMARIES = {
-  "hn-41200019": "Teams are getting better results by distilling a large model's behaviour into a small one than by fine-tuning from scratch. Notes on cost, quality and when it backfires.",
-  "devto-2010004": "Instead of toy benchmarks, the author replays 200 real bug reports from open-source repos and grades the patches by hand.",
-  "hn-41200023": "Who owns the code an assistant writes, which licences mix badly, and the three questions to answer in your README before you publish.",
-  "hn-41200025": "Routers, experts and load balancing explained with diagrams, plus why MoE models are cheap to run but hard to fine-tune.",
-  "devto-2010006": "A small habit change: read the trace top to bottom, find the first frame you own, and write down your guess before asking anyone.",
-  "hn-41200027": "The consultation asks whether code written with AI help needs extra review before it ships in energy, water and transport systems.",
-  "hn-41200028": "How tool calls work under the hood: the schema, the model's output, your parser, and the loop that ties them together.",
-};
-NEWS.forEach((n, i) => {
-  n.image = i % 5 === 3 ? null : pic(n.id);
-  if (!n.summary) n.summary = EXTRA_SUMMARIES[n.id] || "";
-});
-RESOURCES.forEach((r, i) => {
-  r.image = r.type === "tutorial" && i % 4 !== 2 ? pic(r.id) : null;
-});

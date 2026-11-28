@@ -6,8 +6,8 @@
   <title>Unprompted</title>
   <meta name="description" content="The human layer for AI-built projects. Find, distill and keep human-written sources.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121419" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- Apply the saved theme before first paint so there is never a flash. -->
   <script>
@@ -81,32 +81,68 @@
     <symbol id="i-quote" viewBox="0 0 20 20"><path d="M4 9.5h4V14H4zM4 9.5C4 7 5 5.5 7.5 5M12 9.5h4V14h-4zM12 9.5c0-2.5 1-4 3.5-4.5"/></symbol>
     <symbol id="i-beaker" viewBox="0 0 20 20"><path d="M7.5 3.5h5M8.5 3.5v4.2L4 15a1.3 1.3 0 0 0 1.1 2h9.8A1.3 1.3 0 0 0 16 15l-4.5-7.3V3.5M6 12.5h8"/></symbol>
     <symbol id="i-more" viewBox="0 0 20 20"><circle cx="5" cy="10" r="1.1"/><circle cx="10" cy="10" r="1.1"/><circle cx="15" cy="10" r="1.1"/></symbol>
-    
+    <symbol id="i-logo" viewBox="0 0 20 20"><path d="M6.5 5v5.5a3.5 3.5 0 0 0 7 0V5"/></symbol>
   </svg>
 
   <div class="app" id="app">
-    <header class="bar">
-      <div class="bar-inner">
-        <a class="wordmark" href="#/" aria-label="Unprompted, home">
-          <svg class="wordmark-mark" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5.5"/><path d="M7 6v4.5a3 3 0 0 0 6 0V6"/></svg>
-          <span>Unprompted</span>
-        </a>
-        <nav class="topnav" aria-label="Main"><ul data-nav></ul></nav>
-        <div class="bar-right">
-          <button type="button" class="icon-btn" data-action="palette" aria-label="Search or jump to" aria-keyshortcuts="Control+K Meta+K">
-            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-          </button>
-          <button type="button" class="avatar-btn" data-avatar aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu">GC</button>
-        </div>
+    <!-- Desktop sidebar -->
+    <aside class="sidebar" aria-label="Primary">
+      <a class="brand" href="#/" aria-label="Unprompted, go to Today">
+        <span class="brand-mark" aria-hidden="true"><svg class="i"><use href="#i-logo"/></svg></span>
+        <span class="brand-name">Unprompted</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <ul data-nav></ul>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="sources" data-sources></div>
+        <button class="sidebar-kbd" type="button" data-action="shortcuts">
+          <svg class="i i-sm" aria-hidden="true"><use href="#i-keyboard"/></svg>
+          <span>Keyboard shortcuts</span>
+          <kbd>?</kbd>
+        </button>
       </div>
-    </header>
+    </aside>
 
-    <main id="main" class="main" tabindex="-1">
-      <div class="view" data-view></div>
-    </main>
+    <div class="frame">
+      <header class="topbar">
+        <a class="brand brand--compact" href="#/" aria-label="Unprompted, go to Today">
+          <span class="brand-mark" aria-hidden="true"><svg class="i"><use href="#i-logo"/></svg></span>
+          <span class="brand-name">Unprompted</span>
+        </a>
+        <form class="topsearch" role="search" data-topsearch>
+          <label class="sr-only" for="topsearch-input">Search human-written sources</label>
+          <svg class="i i-sm" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="topsearch-input" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="Search docs, tutorials, threads, repos">
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+        <div class="topbar-actions">
+          <button type="button" class="demo-pill" data-demo-pill hidden aria-haspopup="dialog">
+            <span class="demo-dot" aria-hidden="true"></span><span class="demo-label" data-demo-label>Demo data</span>
+          </button>
+          <button type="button" class="icon-btn only-mobile" data-href="#/distill" aria-label="Distill a page">
+            <svg class="i" aria-hidden="true"><use href="#i-distill"/></svg>
+          </button>
+          <button type="button" class="cmdk-btn hide-mobile" data-action="palette" aria-label="Open command palette" aria-keyshortcuts="Control+K Meta+K">
+            <svg class="i i-sm" aria-hidden="true"><use href="#i-command"/></svg>
+            <span class="cmdk-label">Commands</span>
+            <kbd class="cmdk-kbd" data-mod-key>Ctrl K</kbd>
+          </button>
+          <button type="button" class="icon-btn hide-mobile" data-action="theme" aria-label="Change theme">
+            <svg class="i" aria-hidden="true"><use href="#i-sun" data-theme-icon/></svg>
+          </button>
+          <a class="avatar-btn" href="#/profile" aria-label="Your profile" data-avatar>GC</a>
+        </div>
+      </header>
 
-    <footer class="site-foot"><p class="offline-strip" data-offline-strip hidden role="status"></p></footer>
+      <div class="offline-strip" data-offline-strip hidden role="status"></div>
 
+      <main id="main" class="main" tabindex="-1">
+        <div class="view" data-view></div>
+      </main>
+    </div>
+
+    <!-- Mobile tab bar -->
     <nav class="tabbar" aria-label="Main">
       <ul data-tabs></ul>
     </nav>

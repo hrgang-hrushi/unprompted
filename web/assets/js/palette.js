@@ -14,9 +14,9 @@ function baseCommands() {
     hint: html`<kbd>G</kbd><kbd>${r.key.toUpperCase()}</kbd>`, run: () => navigate(r.path), keywords: "go open page " + r.label,
   }));
   const actions = [
-    { id: "compose", group: "Actions", label: "Share with the community", icon: "plus", keywords: "post new compose write share",
+    { id: "compose", group: "Actions", label: "Share a find with the community", icon: "plus", keywords: "post new compose write share",
       run: async () => { navigate("community"); const m = await import("./views/community.js"); setTimeout(() => m.openCompose(), 60); } },
-    { id: "distill", group: "Actions", label: "Read a clean version of a page", icon: "distill", keywords: "url read clean article", run: () => navigate("distill") },
+    { id: "distill", group: "Actions", label: "Distill a page", icon: "distill", keywords: "url read clean article", run: () => navigate("distill") },
     ...["system", "light", "dark"].map((t) => ({
       id: "theme-" + t, group: "Actions", label: `Theme: ${THEME_LABELS[t]}`, icon: t === "system" ? "monitor" : t === "light" ? "sun" : "moon",
       keywords: "theme appearance color mode dark light", run: () => { setTheme(t); toast(`Theme set to ${THEME_LABELS[t].toLowerCase()}`, { kind: "info", duration: 2200 }); },
@@ -65,7 +65,7 @@ export function openPalette(initial = "") {
     <div class="palette-input">
       ${icon("search")}
       <input type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"
-        aria-label="Search, paste a link, or jump to a page" placeholder="Search, paste a link, or jump to a page" autocomplete="off" spellcheck="false">
+        aria-label="Type a command, a search, or paste a link" placeholder="Type a command, a search, or paste a link" autocomplete="off" spellcheck="false">
       <kbd>Esc</kbd>
     </div>
     <div class="palette-list" id="palette-list" role="listbox" aria-label="Commands" tabindex="-1"></div>

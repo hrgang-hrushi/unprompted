@@ -1,85 +1,160 @@
-// App bootstrap: a quiet shell (wordmark, four text tabs, search, account menu),
-// API mode, global listeners, router.
+// App bootstrap: shell chrome, API mode, global listeners, router.
 import { html, icon, setHTML, $, $$, isMac, prefersReducedMotion } from "./util.js";
 import { api, init as initApi, getMode, getMockControls, onActivity } from "./api.js";
-import { ROUTES, NAV_ROUTES, TAB_ROUTES, startRouter, navigate, hrefFor } from "./router.js";
-import { state, on, loadLibraryIndex, loadMe } from "./store.js";
-import { getTheme, setTheme, THEME_LABELS } from "./theme.js";
+import { ROUTES, TAB_ROUTES, startRouter, navigate, hrefFor } from "./router.js";
+import { state, on, loadLibraryIndex, loadMe, recent } from "./store.js";
+import { cycleTheme, syncThemeUI, THEME_LABELS } from "./theme.js";
 import { initShortcuts, openShortcutHelp } from "./shortcuts.js";
 import { togglePalette } from "./palette.js";
-import { initRadioGroups, openMenu } from "./ui.js";
+import { toast, initRadioGroups } from "./ui.js";
 
 function buildNav() {
-  const r = (p) => ROUTES.find((x) => x.path === p);
-  setHTML($("[data-nav]"), NAV_ROUTES.map((p) => html`<li><a href="${hrefFor(p)}" data-route="${p}">${r(p).label}</a></li>`));
-  setHTML($("[data-tabs]"), TAB_ROUTES.map((p) => html`<li><a class="tab-link" href="${hrefFor(p)}" data-route="${p}">${icon(r(p).icon)}<span>${r(p).label}</span></a></li>`));
+  setHTML($("[data-nav]"), ROUTES.filter((r) => r.path !== "profile").map((r) => html`
+    <li><a class="nav-link" href="${hrefFor(r.path)}" data-route="${r.path}">
+      ${icon(r.icon)}<span class="nav-label">${r.label}</span>
+      ${r.path === "library" ? html`<span class="nav-count" data-lib-count></span>` : ""}
+      <span class="nav-key" aria-hidden="true">g ${r.key}</span>
+    </a></li>`).concat(html`
+    <li><a class="nav-link" href="#/profile" data-route="profile">${icon("profile")}<span class="nav-label">Profile</span><span class="nav-key" aria-hidden="true">g p</span></a></li>`));
+  setHTML($("[data-tabs]"), TAB_ROUTES.map((p) => {
+    const r = ROUTES.find((x) => x.path === p);
+    return html`<li><a class="tab-link" href="${hrefFor(r.path)}" data-route="${r.path}">${icon(r.icon)}<span>${r.short || r.label}</span></a></li>`;
+  }));
+  $$("[data-mod-key]").forEach((k) => { k.textContent = isMac ? "⌘K" : "Ctrl K"; });
+}
+
+// Sources panel. It must never contradict what a page just showed: warnings and
+// SOURCE_UNAVAILABLE errors mark the named sources down; an unreachable server says so.
+const SOURCE_NAMES = ["Hacker News", "DEV Community", "GitHub", "Stack Overflow", "Official Docs"];
+let downOverride = new Set();
+let serverOffline = false;
+let lastProblem = "";
+
+function renderSources(health) {
+  const el = $("[data-sources]");
+  if (!el) return;
+  const label = { up: "Up", down: "Down", unknown: "Not checked" };
+  if (serverOffline || !health?.sources?.length) {
+    el.hidden = false;
+    setHTML(el, html`<p class="sources-title"><span>Sources</span></p>
+      <p class="sources-offline"><span class="status-dot" data-status="down" aria-hidden="true"></span>Server offline</p>`);
+    return;
+  }
+  el.hidden = false;
+  setHTML(el, html`
+    <p class="sources-title"><span>Sources</span>${getMode() === "mock" ? html`<span>sample data</span>` : html`<span>v${health.version}</span>`}</p>
+    <ul>${health.sources.map((s) => {
+      const st = downOverride.has(s.name) ? "down" : s.status;
+      return html`<li><span class="status-dot" data-status="${st}" aria-hidden="true"></span>${s.name}<span class="src-status">${label[st] || st}</span></li>`;
+    })}</ul>${lastProblem ? html`<p class="sources-note">${icon("alert", "i-xs")}${lastProblem}</p>` : ""}`);
+}
+
+function namesIn(text) { return SOURCE_NAMES.filter((n) => String(text).toLowerCase().includes(n.toLowerCase())); }
+
+let healthTimer;
+function onSourceActivity({ path, data, error }) {
+  downOverride = new Set();
+  lastProblem = error && error.status >= 500 && error.code === "INTERNAL" ? "Last request failed on the server" : "";
+  if (data?.warnings) data.warnings.forEach((w) => namesIn(w).forEach((n) => downOverride.add(n)));
+  if (error) {
+    if (error.code === "NETWORK") serverOffline = true;
+    namesIn(error.message).forEach((n) => downOverride.add(n));
+    if (error.code === "SOURCE_UNAVAILABLE" && path.startsWith("/api/news") && !downOverride.size) { downOverride.add("Hacker News"); downOverride.add("DEV Community"); }
+  }
+  clearTimeout(healthTimer);
+  healthTimer = setTimeout(async () => {
+    try { const h = await api.health(); serverOffline = false; state.health = h; renderSources(h); }
+    catch { serverOffline = true; renderSources(null); }
+  }, 150);
+}
+
+function updateLibCount() {
+  const n = [...state.saved.values()].length;
+  $$("[data-lib-count]").forEach((el) => { el.textContent = n ? String(n) : ""; });
 }
 
 function updateAvatar(me) {
   const a = $("[data-avatar]");
-  if (a && me) { a.textContent = me.initials; a.setAttribute("aria-label", `Account menu for ${me.name}`); }
+  if (a && me) { a.textContent = me.initials; a.setAttribute("aria-label", `Your profile, ${me.name}`); }
 }
 
-async function accountMenu(anchor) {
-  const me = state.me;
-  const theme = getTheme();
-  const mock = getMode() === "mock";
-  const fail = mock ? (await getMockControls()).failMode.get() : "none";
-  const items = [
-    { label: "Profile", icon: "profile", run: () => navigate("profile") },
-    { label: "Keyboard shortcuts", icon: "keyboard", kbd: "?", run: () => openShortcutHelp() },
-    { label: "Search and commands", icon: "search", kbd: isMac ? "⌘K" : "Ctrl K", run: () => togglePalette() },
-    { sep: true },
-    { heading: "Theme" },
-    ...["system", "light", "dark"].map((t) => ({ label: THEME_LABELS[t], checked: theme === t, run: () => setTheme(t) })),
-  ];
-  if (mock) {
-    const setFail = async (v) => { (await getMockControls()).failMode.set(v); location.reload(); };
-    items.push({ sep: true }, { heading: "Sample data" },
-      { note: "The Unprompted server isn't connected. Start it with ./run.sh to see live sources." },
-      { label: "Normal", checked: fail === "none", run: () => setFail("none") },
-      { label: "Simulate offline sources", checked: fail === "offline", run: () => setFail("offline") },
-      { label: "Simulate server errors", checked: fail === "errors", run: () => setFail("errors") });
-  }
-  openMenu(anchor, items, {
-    label: "Account", id: "account-menu",
-    head: me ? html`<div class="menu-head" role="presentation"><b>${me.name}</b><span>@${me.handle}</span></div>` : "",
+async function demoPopover(anchor) {
+  const existing = $(".popover");
+  if (existing) { existing.remove(); return; }
+  const ctl = await getMockControls();
+  const cur = ctl.failMode.get();
+  const pop = document.createElement("div");
+  pop.className = "popover";
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", "About demo data");
+  setHTML(pop, html`
+    <h2>You're looking at sample data</h2>
+    <p>Search, news, your library and posts are running on built-in examples, so everything works without the Java server. Start it with <span class="mono">./run.sh</span> to see live sources.</p>
+    <p style="margin-top:12px;font-weight:600;color:var(--ink)">Try a failure state</p>
+    <div class="seg seg--sm" role="radiogroup" aria-label="Simulate">
+      ${[["none", "Normal"], ["offline", "Offline"], ["errors", "Errors"]].map(([v, l]) => html`<button type="button" role="radio" aria-checked="${cur === v ? "true" : "false"}" data-fail="${v}">${l}</button>`)}
+    </div>`);
+  document.body.append(pop);
+  const r = anchor.getBoundingClientRect();
+  pop.style.top = `${r.bottom + 8}px`;
+  pop.style.left = `${Math.max(12, Math.min(window.innerWidth - pop.offsetWidth - 12, r.right - pop.offsetWidth))}px`;
+  pop.querySelector(`[data-fail="${cur}"]`)?.focus();
+  const close = (e) => {
+    if (e.type === "keydown" && e.key !== "Escape") return;
+    if (e.type === "mousedown" && (pop.contains(e.target) || anchor.contains(e.target))) return;
+    pop.remove();
+    document.removeEventListener("mousedown", close);
+    document.removeEventListener("keydown", close);
+    if (e.type === "keydown") anchor.focus();
+  };
+  document.addEventListener("mousedown", close);
+  document.addEventListener("keydown", close);
+  pop.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fail]");
+    if (!b) return;
+    ctl.failMode.set(b.dataset.fail);
+    location.reload();
   });
 }
 
 function bindChrome() {
-  // Covers and favicons that fail to load are removed; the generated tile or monogram
-  // underneath stays, so there is never a broken-image icon or a layout shift.
-  document.addEventListener("error", (e) => {
-    const t = e.target;
-    if (t && t.tagName === "IMG" && (t.hasAttribute("data-cover") || t.hasAttribute("data-fav"))) t.remove();
-  }, true);
-
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-action]");
     if (a) {
-      if (a.dataset.action === "palette") togglePalette();
-      if (a.dataset.action === "shortcuts") openShortcutHelp();
+      const act = a.dataset.action;
+      if (act === "palette") togglePalette();
+      if (act === "shortcuts") openShortcutHelp();
+      if (act === "theme") {
+        const t = cycleTheme();
+        toast(`Theme: ${THEME_LABELS[t]}`, { kind: "info", duration: 1800 });
+      }
       return;
     }
     const h = e.target.closest("[data-href]");
     if (h) location.hash = h.dataset.href;
   });
-  $("[data-avatar]").addEventListener("click", (e) => accountMenu(e.currentTarget));
-  const strip = $("[data-offline-strip]");
-  window.addEventListener("online", () => { strip.hidden = true; });
-  window.addEventListener("offline", () => { strip.textContent = "You're offline. Saved items still open; searches will wait until you're back."; strip.hidden = false; });
-}
-
-/** A single quiet line, only when something is actually off: sample data or no server. */
-function statusNote(text) {
-  const strip = $("[data-offline-strip]");
-  strip.textContent = text;
-  strip.hidden = !text;
+  $("[data-topsearch]").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = e.currentTarget.q;
+    const q = input.value.trim();
+    if (!q) { input.focus(); return; }
+    recent.add(q);
+    navigate("search", { q });
+    input.value = "";
+    input.blur();
+  });
+  $("[data-demo-pill]").addEventListener("click", (e) => demoPopover(e.currentTarget));
+  window.addEventListener("online", () => { $("[data-offline-strip]").hidden = true; });
+  window.addEventListener("offline", () => {
+    const s = $("[data-offline-strip]");
+    setHTML(s, html`${icon("offline")}<span>Your device is offline. Saved items still open; new searches will wait until you're back.</span>`);
+    s.hidden = false;
+  });
 }
 
 async function boot() {
   buildNav();
+  syncThemeUI();
   bindChrome();
   initShortcuts();
   initRadioGroups();
@@ -87,16 +162,20 @@ async function boot() {
 
   const health = await initApi();
   state.health = health;
-  if (getMode() === "mock") statusNote("Showing sample data. The Unprompted server isn't connected.");
+  serverOffline = !health;
+  if (getMode() === "mock") {
+    $("[data-demo-pill]").hidden = false;
+    const fm = (await getMockControls()).failMode.get();
+    if (fm !== "none") $("[data-demo-label]").textContent = fm === "offline" ? "Demo: offline" : "Demo: errors";
+  }
+  renderSources(health);
 
-  // If the real server stops answering mid-session, say so once, quietly.
-  onActivity(({ error }) => {
-    if (getMode() === "mock") return;
-    if (error?.code === "NETWORK") statusNote("Can't reach the Unprompted server. Check that run.sh is still running.");
-    else if (!error) statusNote("");
-  });
-
+  on("saved", updateLibCount);
+  on("library", updateLibCount);
   on("me", updateAvatar);
+
+  onActivity(onSourceActivity);
+
   startRouter({ api });
   loadLibraryIndex();
   loadMe();
