@@ -4,7 +4,7 @@ import { isSaved } from "../store.js";
 import { api } from "../api.js";
 import { loader, skeletonRows, emptyState, offlineBanner, warningsList, announce } from "../ui.js";
 import { navigate } from "../router.js";
-import { resourceCard, register, bindCardActions, saveButton } from "../cards.js";
+import { resourceCard, register, bindCardActions, saveButton, cover } from "../cards.js";
 
 const TOPICS = [
   ["all", "Everything"], ["models", "Models"], ["agents", "Agents"], ["tools", "Tools"], ["research", "Research"], ["policy", "Policy"],
@@ -57,19 +57,22 @@ export default {
         setHTML(feed, html`
           ${d.offline ? offlineBanner(d.fetchedAt) : ""}
           ${d.warnings?.length && !d.offline ? warningsList(d.warnings) : ""}
-          <article class="feature" data-key="${normalizeUrl(lead.url)}" data-marked="${isSaved(lead.url) ? "true" : "false"}" aria-labelledby="t-feature">
+          <article class="feature${lead.image ? " feature--img" : ""}" data-key="${normalizeUrl(lead.url)}" data-marked="${isSaved(lead.url) ? "true" : "false"}" aria-labelledby="t-feature">
             <div class="feature-top">
               <p class="feature-kicker"><span class="res-type" style="color:var(--type-news)">Leading today</span><span>${lead.source}</span><span class="domain">${lead.meta?.domain || ""}</span></p>
               <span class="feature-actions">${saveButton(lead)}<button type="button" class="act" data-distill="${lead.id}" aria-label="Distill: ${lead.title}">${icon("distill")}<span class="act-label" aria-hidden="true">Distill</span></button></span>
             </div>
+            <div class="feature-copy">
             <h2 class="feature-title" id="t-feature"><a class="swipe" href="${lead.url}" target="_blank" rel="noopener noreferrer">${lead.title}</a></h2>
             ${lead.summary ? html`<p class="feature-sum">${lead.summary}</p>` : ""}
             <div class="feature-foot">
-              <span class="metric">${icon("vote", "i-sm")}<b class="num">${compact(lead.score)}</b> points</span>
-              <span class="metric">${icon("comment", "i-sm")}${plural(lead.meta?.comments ?? 0, "comment")}</span>
-              <span>by ${lead.author}</span>
+              ${lead.score > 0 ? html`<span class="metric">${icon("vote", "i-sm")}<b class="num">${compact(lead.score)}</b> ${lead.score === 1 ? "point" : "points"}</span>` : ""}
+              ${lead.meta?.comments > 0 ? html`<span class="metric">${icon("comment", "i-sm")}${plural(lead.meta.comments, "comment")}</span>` : ""}
+              ${lead.author ? html`<span>by ${lead.author}</span>` : ""}
               <time datetime="${lead.publishedAt}" title="${fullDate(lead.publishedAt)}">${relTime(lead.publishedAt)}</time>
             </div>
+            </div>
+            ${cover(lead)}
           </article>
           <h2 class="sr-only">More stories</h2>
           <div class="res-list">${rest.map((r, i) => resourceCard(r, i))}</div>`);

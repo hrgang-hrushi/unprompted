@@ -521,3 +521,70 @@ body[data-route="search"] .topsearch { visibility: hidden; }
   html { scroll-padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); }
 }
 .kind-opt input:checked + label span { color: var(--ink-2); }
+
+/* ==========================================================================
+   Pass 4: images and placeholders (richness only)
+   A thumbnail is a fixed box. Underneath the picture sits a soft tile (tint hashed
+   from the domain + its initial in the serif face), so a slow, missing or broken
+   image never shifts layout and never shows a broken-image icon.
+   ========================================================================== */
+.thumb {
+  --ph: var(--type-documentation);
+  position: relative; display: block; flex: none; overflow: hidden; isolation: isolate;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--ph) 15%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
+  container-type: size;
+}
+.thumb[data-tone="0"] { --ph: var(--type-news); }
+.thumb[data-tone="1"] { --ph: var(--type-tutorial); }
+.thumb[data-tone="2"] { --ph: var(--type-documentation); }
+.thumb[data-tone="3"] { --ph: var(--type-discussion); }
+.thumb[data-tone="4"] { --ph: var(--type-repository); }
+.thumb-ph {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font: 600 italic 46cqmin/1 var(--font-read); font-variation-settings: "opsz" 48; color: color-mix(in srgb, var(--ph) 55%, var(--ink-2));
+  user-select: none;
+}
+.thumb-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity var(--d-slow) var(--ease-out), transform 600ms var(--ease-out);
+}
+.thumb-img.is-loaded { opacity: 1; }
+/* a hairline over the picture keeps pale images from dissolving into the canvas */
+.thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); pointer-events: none; }
+.res:hover .thumb-img.is-loaded, .rank:hover .thumb-img.is-loaded, .feature:hover .thumb--cover .thumb-img.is-loaded { transform: scale(1.035); }
+
+.thumb--row, .thumb--saved { width: 120px; height: 68px; }
+.thumb--rank { width: 72px; height: 54px; border-radius: 8px; }
+
+/* a row that has a picture: [side] [text] [picture] [actions] */
+.res.has-thumb { grid-template-columns: 44px minmax(0, 1fr) 120px auto; }
+.res.has-thumb > .thumb { grid-column: 3; grid-row: 1 / span 4; align-self: start; margin-top: 2px; min-width: 0; }
+.res.has-thumb > .res-actions { grid-column: 4; }
+.saved .res.has-thumb { grid-template-columns: 44px minmax(0, 1fr) 120px; }
+.res > .thumb { min-width: 0; }
+
+.rank.has-thumb { grid-template-columns: 28px minmax(0, 1fr) 72px; }
+.rank.has-thumb > .thumb { grid-column: 3; grid-row: 1 / span 2; align-self: start; }
+
+@media (max-width: 640px) {
+  .thumb--row, .thumb--saved { width: 84px; height: 64px; border-radius: 8px; }
+  .res.has-thumb, .saved .res.has-thumb { grid-template-columns: 36px minmax(0, 1fr) 84px; }
+  .res.has-thumb > .thumb { grid-row: 1 / span 4; }
+  .res.has-thumb > .res-actions { grid-column: 2 / -1; }
+  .thumb--rank { width: 60px; height: 48px; }
+  .rank.has-thumb { grid-template-columns: 24px minmax(0, 1fr) 60px; }
+}
+
+/* ---- Polish: rhythm, press states, long titles ---- */
+.res-title, .rank-title, .feature-title { overflow-wrap: anywhere; hyphens: manual; }
+.res-title a { border-radius: 2px; }
+.rank-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.res-summary { -webkit-line-clamp: 2; }
+.rank-meta, .res-kicker, .res-foot { row-gap: 2px; }
+.rank { transition: background-color var(--d-base) var(--ease-out); }
+.res-glyph, .res-score { transition: transform var(--d-base) var(--ease-out); }
+.res:hover .res-glyph { transform: translateY(-1px); }
+.btn:active, .chip:active { transform: translateY(1px) scale(0.985); }
+.state { animation: rise var(--d-enter) var(--ease-out) both; }

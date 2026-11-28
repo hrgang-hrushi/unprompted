@@ -153,6 +153,17 @@ capped at 10 rows. All motion is removed under `prefers-reduced-motion`.
 - Verified with axe-core 4.10.2: zero violations on every route, in both themes, at 1440px and
   390px, including the compose dialog and the palette.
 
+## Images and placeholders
+
+Resources carry an optional `image` (DEV cover, GitHub social card, article og:image; null for Stack Overflow and docs). Pictures add richness only; layout and colour do not change.
+
+- **Where:** the News lead story gets a 16:9 cover to the right of the headline (stacked above it under 900px). News and tutorial rows in News and Search get a 120x68 thumbnail (84x64 on phones). Today's top stories get a 72x54 thumbnail. Library items get one whenever the saved resource has an image. Repositories and Stack Overflow results are not given thumbnails in Search because their previews crop poorly.
+- **Never shifts, never breaks:** every picture sits in a fixed-size box. Underneath it is a tile tinted from the type palette (hashed from the domain) with the domain's initial in Newsreader italic. The `<img>` is `loading="lazy" decoding="async" alt=""`, fades in on load, and is removed on error (or if it is a 1px tracking pixel) so only the tile remains. Handled by two capture-phase listeners in `cards.js`, no inline handlers.
+- **Decorative:** images use empty alt because the title sits next to them; the cover link is `tabindex="-1" aria-hidden` so keyboard order is unchanged.
+- **Quiet noise:** rows no longer print "0 points" or "0 comments"; "1 point" is singular.
+- **Motion:** a slow 3.5% zoom on hover only; everything collapses under `prefers-reduced-motion`.
+- **Mock mode:** `mock-data.js` assigns `picsum.photos/seed/<id>/640/360` images, leaves some null and points two at dead URLs so the placeholder path is visible with `?mock=1`.
+
 ## Voice
 
 Plain, specific and a little wry. We talk to people building with AI who want to own their code.

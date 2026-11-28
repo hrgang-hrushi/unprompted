@@ -12,7 +12,7 @@ import { NEWS, RESOURCES, SUGGESTIONS, POSTS, LIBRARY, ME, ARTICLES, ago } from 
 const SOURCES = ["Hacker News", "DEV Community", "GitHub", "Stack Overflow", "Official Docs"];
 
 // ---- Persistent mock state (sessionStorage so a reload keeps your changes) ----
-const KEY = "mockState.v1";
+const KEY = "mockState.v2";
 const byId = new Map([...RESOURCES, ...NEWS].map((r) => [r.id, r]));
 
 function initialState() {

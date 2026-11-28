@@ -10,11 +10,44 @@ const registry = new Map(); // id -> Resource (for delegated actions)
 export const register = (items) => items.forEach((r) => registry.set(r.id, r));
 export const lookup = (id) => registry.get(id);
 
+// ---- images ----------------------------------------------------------------
+// Decorative cover pictures. The tile (soft tint + the domain's initial) is always
+// rendered underneath, so a missing, slow or broken image never shifts layout and never
+// shows a broken-image icon: on error the <img> is simply removed and the tile remains.
+const TONES = 5;
+const toneOf = (s = "") => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h % TONES; };
+const initialOf = (d = "") => (d.replace(/^www\./, "").match(/[a-z0-9]/i)?.[0] || "·").toUpperCase();
+
+/** A fixed-size thumbnail box. `size` picks a CSS size class (row, rank, saved). */
+export function thumb(r, size = "row") {
+  if (!r?.image) return "";
+  const dom = r.meta?.domain || domainOf(r.url) || r.source || "";
+  return html`<div class="thumb thumb--${size}" data-tone="${toneOf(dom)}" aria-hidden="true"><span class="thumb-ph">${initialOf(dom)}</span><img class="thumb-img" src="${r.image}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>`;
+}
+
+/** Cover for the lead story: same tile, larger, wrapped in a link that stays out of the tab order. */
+export function cover(r) {
+  if (!r?.image) return "";
+  const dom = r.meta?.domain || domainOf(r.url) || r.source || "";
+  return html`<a class="thumb thumb--cover" data-tone="${toneOf(dom)}" href="${r.url}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><span class="thumb-ph">${initialOf(dom)}</span><img class="thumb-img" src="${r.image}" alt="" decoding="async" referrerpolicy="no-referrer" fetchpriority="low"></a>`;
+}
+
+// Capture-phase listeners: <img> load/error don't bubble, and these work for markup set via innerHTML.
+const settle = (img) => {
+  if (!img.classList?.contains("thumb-img")) return;
+  if (!img.naturalWidth || (img.naturalWidth <= 2 && img.naturalHeight <= 2)) { img.remove(); return; } // failed, or a tracking pixel
+  img.classList.add("is-loaded");
+};
+document.addEventListener("error", (e) => { if (e.target?.classList?.contains("thumb-img")) e.target.remove(); }, true);
+document.addEventListener("load", (e) => { if (e.target?.classList?.contains("thumb-img")) settle(e.target); }, true);
+
 const LEVELS = { Beginner: 1, Intermediate: 2, Advanced: 3 };
 
 // ---- per-type pieces -------------------------------------------------------
 const side = {
-  news: (r) => html`<div class="res-score" title="${r.score} points on ${r.source}">${icon("vote")}<b>${compact(r.score)}</b><span>points</span></div>`,
+  news: (r) => (r.score > 0
+    ? html`<div class="res-score" title="${r.score} ${r.score === 1 ? "point" : "points"} on ${r.source}">${icon("vote")}<b>${compact(r.score)}</b><span>${r.score === 1 ? "point" : "points"}</span></div>`
+    : html`<div class="res-glyph">${icon("type-news")}</div>`),
   discussion: (r) => html`<div class="res-answers" data-answered="${r.meta.answered ? "true" : "false"}" title="${r.meta.answered ? "Has an accepted answer" : "No accepted answer yet"}">
       <b>${r.meta.answers ?? 0}</b><span>${r.meta.answered ? html`${icon("check")}` : r.meta.answers === 1 ? "answer" : "answers"}</span></div>`,
   default: (r) => html`<div class="res-glyph">${icon("type-" + r.type)}</div>`,
@@ -40,7 +73,7 @@ const when = (iso, prefix = "") => (iso ? html`<time datetime="${iso}" title="${
 const tags = (r) => (r.tags?.length ? html`<span class="tags">${r.tags.slice(0, 3).map((t) => html`<span class="tag">${t}</span>`)}</span>` : "");
 
 const foot = {
-  news: (r) => html`<span class="metric">${icon("comment")}${plural(r.meta.comments ?? 0, "comment")}</span>${r.author ? html`<span>by ${r.author}</span>` : ""}${when(r.publishedAt)}`,
+  news: (r) => html`${r.meta.comments > 0 ? html`<span class="metric">${icon("comment")}${plural(r.meta.comments, "comment")}</span>` : ""}${r.author ? html`<span>by ${r.author}</span>` : ""}${when(r.publishedAt)}`,
   tutorial: (r) => {
     const lvl = LEVELS[r.meta.level] || 1;
     const mins = r.meta.readingMinutes || 1;
@@ -69,16 +102,19 @@ export function saveButton(r, { label = true } = {}) {
 export const cleanText = (t) => String(t || "").replace(/[\p{Extended_Pictographic}️‍]/gu, "").replace(/\s{2,}/g, " ").replace(/\s+([.,!?])/g, "$1").trim();
 
 /** Render one resource as a list row. `i` drives the staggered entrance. */
-export function resourceCard(r, i = 0, { query = "", actions = true } = {}) {
+export function resourceCard(r, i = 0, { query = "", actions = true, thumbs = "auto" } = {}) {
   if (!r.meta) r.meta = {};
   registry.set(r.id, r);
   const summary = cleanText(r.summary);
-  return html`<article class="res" data-type="${r.type}" data-key="${normalizeUrl(r.url)}" data-marked="${isSaved(r.url) ? "true" : "false"}" style="--i:${i}" aria-labelledby="t-${r.id}">
+  // Repositories and Stack Overflow previews crop poorly, so they only get a picture where we always show one (the library).
+  const pic = r.image && (thumbs === "all" || r.type === "news" || r.type === "tutorial") ? thumb(r, thumbs === "all" ? "saved" : "row") : "";
+  return html`<article class="res${pic ? " has-thumb" : ""}" data-type="${r.type}" data-key="${normalizeUrl(r.url)}" data-marked="${isSaved(r.url) ? "true" : "false"}" style="--i:${i}" aria-labelledby="t-${r.id}">
     <div class="res-side">${(side[r.type] || side.default)(r)}</div>
     <p class="res-kicker">${kicker[r.type] ? kicker[r.type](r) : html`<span class="res-type">${r.typeLabel}</span>`}</p>
     <h3 class="res-title" id="t-${r.id}"><a href="${r.url}" target="_blank" rel="noopener noreferrer">${(title[r.type] || title.default)(r, query)}</a></h3>
     ${summary ? html`<p class="res-summary">${summary}</p>` : ""}
     <div class="res-foot">${(foot[r.type] || (() => ""))(r)}</div>
+    ${pic}
     ${actions ? html`<div class="res-actions">
       ${saveButton(r)}
       ${r.type !== "repository" ? html`<button type="button" class="act act--icon" data-distill="${r.id}" aria-label="Distill: ${r.title}" title="Distill into a clean reading view">${icon("distill")}</button>` : html`<span class="act-spacer" aria-hidden="true"></span>`}

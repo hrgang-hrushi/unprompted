@@ -4,7 +4,7 @@ import { api } from "../api.js";
 import { loader, skeletonRows, emptyState, errorState, offlineBanner } from "../ui.js";
 import { navigate, hrefFor } from "../router.js";
 import { state, recent, setLibrary, on } from "../store.js";
-import { register, bindCardActions, saveButton } from "../cards.js";
+import { register, bindCardActions, saveButton, thumb } from "../cards.js";
 
 const POPULAR = ["react server components", "rag evaluation", "java arraylist", "prompt engineering", "typescript generics"];
 
@@ -95,9 +95,10 @@ export default {
       render: (d) => {
         register(d.items);
         setHTML(storiesEl, html`${d.offline ? offlineBanner(d.fetchedAt) : ""}
-          <ol class="rank-list">${d.items.map((r, i) => html`<li class="rank" style="--i:${i}">
+          <ol class="rank-list">${d.items.map((r, i) => html`<li class="rank${r.image ? " has-thumb" : ""}" style="--i:${i}">
             <h3 class="rank-title"><a href="${r.url}" target="_blank" rel="noopener noreferrer">${r.title}</a></h3>
-            <p class="rank-meta"><span class="domain">${r.meta?.domain || domainOf(r.url)}</span><span class="num">${compact(r.score)} points</span><span>${plural(r.meta?.comments ?? 0, "comment")}</span><time datetime="${r.publishedAt}" title="${fullDate(r.publishedAt)}">${relTime(r.publishedAt)}</time></p>
+            <p class="rank-meta"><span class="domain">${r.meta?.domain || domainOf(r.url)}</span>${r.score > 0 ? html`<span class="num">${compact(r.score)} ${r.score === 1 ? "point" : "points"}</span>` : ""}${r.meta?.comments > 0 ? html`<span>${plural(r.meta.comments, "comment")}</span>` : ""}<time datetime="${r.publishedAt}" title="${fullDate(r.publishedAt)}">${relTime(r.publishedAt)}</time></p>
+            ${thumb(r, "rank")}
           </li>`)}</ol>`);
         storiesEl.querySelector("[data-retry]")?.addEventListener("click", () => runStories());
       },

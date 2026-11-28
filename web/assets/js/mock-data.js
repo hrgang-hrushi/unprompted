@@ -26,6 +26,26 @@ const repo = (id, full, summary, stars, language, forks, hours, tags) => ({
   author: full.split("/")[0], publishedAt: ago(hours), tags, score: stars, meta: { stars, language, forks },
 });
 
+// Cover pictures. Stable per id (picsum seeds), like the real backend: DEV covers, GitHub social
+// cards and article og:images exist for some items and are null for others (Stack Overflow, docs).
+const pic = (id) => `https://picsum.photos/seed/${id}/640/360`;
+const NO_IMAGE = new Set(["hn-41200012", "hn-41200014", "devto-2010004", "hn-41200019", "hn-41200023", "hn-41200026", "devto-3000009", "devto-3000011", "gh-pgvector", "gh-vitest"]);
+const BROKEN = new Set(["hn-41200017", "devto-3000008"]); // a dead URL on purpose: exercises the placeholder tile
+const MORE_SUMMARIES = {
+  "hn-41200019": "Why teams are training small models on a big model's outputs instead of collecting labels, and where the approach falls over.",
+  "devto-2010004": "Replaying real bug reports gave a far harsher, and more honest, score than curated toy tasks.",
+  "hn-41200023": "Who owns generated code, which licences it may inherit, and what to write in your README.",
+  "hn-41200025": "Routing, experts and load balancing, drawn as pictures instead of equations.",
+  "devto-2010006": "A small habit and two shell aliases that turn a wall of red text into a question worth asking.",
+  "hn-41200027": "The consultation asks whether AI-written code needs extra review before it touches critical systems.",
+  "hn-41200028": "How a model decides to call a tool, what the JSON actually looks like, and where it goes wrong.",
+};
+const decorate = (list) => list.forEach((r) => {
+  if (!r.summary && MORE_SUMMARIES[r.id]) r.summary = MORE_SUMMARIES[r.id];
+  const eligible = r.type === "news" || r.type === "tutorial" || r.type === "repository";
+  r.image = !eligible || NO_IMAGE.has(r.id) ? null : BROKEN.has(r.id) ? "https://images.invalid/cover/" + r.id + ".jpg" : pic(r.id);
+});
+
 export const NEWS = [
   news("hn-41200011", "Ask HN: How do you review code your AI assistant wrote?", "https://news.ycombinator.com/item?id=41200011", "Hacker News", "kpw", 2, 612, 341, ["agents", "tools"], "A long thread on review habits: reading diffs line by line, asking for tests first, and when to throw the generated code away."),
   news("hn-41200012", "Small open-weight models are getting good at structured output", "https://simonwillison.net/2026/Nov/26/structured-output/", "Hacker News", "simonw", 4, 488, 127, ["models", "tools"], "Hands-on notes comparing JSON-mode reliability across several 3B–8B models running locally."),
@@ -104,6 +124,9 @@ export const RESOURCES = [
   repo("gh-vitest", "vitest-dev/vitest", "Next generation testing framework powered by Vite.", 14100, "TypeScript", 1300, 15, ["testing", "javascript"]),
   repo("gh-smolagents", "huggingface/smolagents", "A barebones library for agents that think in code.", 21900, "Python", 1900, 26, ["agents", "python", "llm"]),
 ];
+
+decorate(NEWS);
+decorate(RESOURCES);
 
 // Tutorials that show on Today ("Fresh tutorials")
 export const SUGGESTIONS = [

@@ -131,7 +131,7 @@ export default {
     function rowTpl(i, idx) {
       const cols = allCollections();
       return html`<li class="saved" data-id="${i.id}" data-status="${i.status}">
-        ${resourceCard(i.resource, idx, { actions: false })}
+        ${resourceCard(i.resource, idx, { actions: false, thumbs: "all" })}
         <div class="saved-foot">
           <span class="status-pill" data-s="${i.status}"><i aria-hidden="true"></i>${STATUS_LABEL[i.status]}</span>
           <span class="saved-where">${icon("folder", "i-xs")}${i.collection}</span>
