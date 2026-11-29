@@ -6,7 +6,7 @@ import { state, on, loadLibraryIndex, loadMe, recent } from "./store.js";
 import { cycleTheme, syncThemeUI, THEME_LABELS } from "./theme.js";
 import { initShortcuts, openShortcutHelp } from "./shortcuts.js";
 import { togglePalette } from "./palette.js";
-import { toast, initRadioGroups } from "./ui.js";
+import { announce, initRadioGroups } from "./ui.js";
 
 function buildNav() {
   setHTML($("[data-nav]"), ROUTES.filter((r) => r.path !== "profile").map((r) => html`
@@ -125,8 +125,9 @@ function bindChrome() {
       if (act === "palette") togglePalette();
       if (act === "shortcuts") openShortcutHelp();
       if (act === "theme") {
+        // No pop-up: the page itself changes. Screen readers still hear it.
         const t = cycleTheme();
-        toast(`Theme: ${THEME_LABELS[t]}`, { kind: "info", duration: 1800 });
+        announce(`Theme: ${THEME_LABELS[t]}`);
       }
       return;
     }

@@ -1,6 +1,6 @@
 // Command palette (⌘K / Ctrl+K): navigate, search, distill a URL, theme, recent searches.
 import { html, icon, setHTML, isHttpUrl, isMac } from "./util.js";
-import { makeDialog, openDialog, toast } from "./ui.js";
+import { makeDialog, openDialog, toast, announce } from "./ui.js";
 import { ROUTES, navigate } from "./router.js";
 import { recent } from "./store.js";
 import { setTheme, THEME_LABELS } from "./theme.js";
@@ -19,7 +19,7 @@ function baseCommands() {
     { id: "distill", group: "Actions", label: "Distill a page", icon: "distill", keywords: "url read clean article", run: () => navigate("distill") },
     ...["system", "light", "dark"].map((t) => ({
       id: "theme-" + t, group: "Actions", label: `Theme: ${THEME_LABELS[t]}`, icon: t === "system" ? "monitor" : t === "light" ? "sun" : "moon",
-      keywords: "theme appearance color mode dark light", run: () => { setTheme(t); toast(`Theme set to ${THEME_LABELS[t].toLowerCase()}`, { kind: "info", duration: 2200 }); },
+      keywords: "theme appearance color mode dark light", run: () => { setTheme(t); announce(`Theme set to ${THEME_LABELS[t].toLowerCase()}`); },
     })),
     { id: "keys", group: "Actions", label: "Keyboard shortcuts", icon: "keyboard", hint: html`<kbd>?</kbd>`, keywords: "help keys hotkeys",
       run: async () => (await import("./shortcuts.js")).openShortcutHelp() },
