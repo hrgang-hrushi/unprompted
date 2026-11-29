@@ -94,7 +94,7 @@ public class App {
         if (publicMode) {
             server.setPublicGuard(new PublicGuard(sessions, home.resolve("web")));
         }
-        registerRoutes(server, news, search, distill, health, publicMode ? 4 : 0);
+        registerRoutes(server, news, search, distill, health, publicMode ? 4 : 0, publicMode);
 
         try {
             if (publicMode) {
@@ -142,8 +142,8 @@ public class App {
     }
 
     private static void registerRoutes(WebServer server, NewsService news, SearchService search, DistillService distill,
-                                       HealthService health, int maxConcurrentDistills) {
-        HealthHandler healthHandler = new HealthHandler(health);
+                                       HealthService health, int maxConcurrentDistills, boolean publicMode) {
+        HealthHandler healthHandler = new HealthHandler(health, publicMode);
         NewsHandler newsHandler = new NewsHandler(news);
         SearchHandler searchHandler = new SearchHandler(search);
         DistillHandler distillHandler = new DistillHandler(distill, maxConcurrentDistills);

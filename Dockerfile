@@ -16,7 +16,7 @@ COPY --from=build /app/out ./out
 COPY web ./web
 COPY seed ./seed
 
-# PUBLIC_MODE=true: one private in-memory workspace per visitor, rate limits, security headers.
+# PUBLIC_MODE=true: rate limits, security headers, nothing on disk; the page keeps each visitor's data in their browser.
 # The server listens on 0.0.0.0:8080 inside the container; only the hosting platform can reach it.
 ENV PUBLIC_MODE=true \
     PORT=8080 \

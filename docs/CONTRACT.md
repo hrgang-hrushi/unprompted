@@ -144,7 +144,9 @@ usually has more images. Any failure just leaves `image: null`. Seed/offline ite
 
 ### Endpoints
 - `GET /api/health` → `{ "ok": true, "version": "1.0.0", "sources": [{ "name": "GitHub", "status": "up" }] }`
-  (status: up | down | unknown; based on last call).
+  (status: up | down | unknown; based on last call). In public mode the object also has `"publicMode": true`
+  (the field is absent otherwise); the page then keeps the visitor's library, profile and posts in the browser
+  (see "Public demo mode" below).
 - `GET /api/news?topic=all|models|agents|tools|research|policy&limit=30`
   → `{ "items": [Resource], "fetchedAt": "...", "offline": false, "warnings": [] }`
 - `GET /api/search?q=...&type=all|news|tutorial|documentation|discussion|repository&sort=relevance|recent|popular`
@@ -209,6 +211,13 @@ Every endpoint, request and response shape above stays the same; what changes ar
   Limits: 500 visitors at once (least recently used is dropped), 24 hours idle, 200 library items and
   20 community posts per visitor (more is `400 INVALID_INPUT`). The seed community posts are shown to everybody;
   posts written by other visitors are never shown.
+- **Browser-held state (UI).** When `GET /api/health` says `"publicMode": true`, the page does not send
+  `/api/library*`, `/api/me`, `POST /api/community` or `POST /api/community/{id}/vote` to the server at all. A script
+  (`web/assets/js/local-backend.js`) answers them from `localStorage` (key `unprompted.demo.v1`, same request and
+  response shapes, same error codes) so the data does not depend on which server instance answers; `GET /api/community`
+  is fetched once for the shared seed posts and merged with the visitor's own posts and votes. The per-visitor server
+  state above (cookie `up_sid`) stays implemented for single-instance hosts but the page no longer uses it. Rate limits
+  are per server instance, so on a host that runs several instances a determined visitor can exceed them.
 - **Rate limits, per client IP** (`X-Client-IP` set by the Worker, else the socket address), as token buckets:
   120 requests/min for `/api/*` overall, 20/min for `GET /api/search`, 6/min for `POST /api/distill`, 10/min for
   all non-GET requests. At most 4 Distill downloads run at once. When a limit is hit:

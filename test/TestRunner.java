@@ -11,6 +11,7 @@ import com.unprompted.model.Tutorial;
 import com.unprompted.model.User;
 import com.unprompted.service.CommunityService;
 import com.unprompted.service.DistillService;
+import com.unprompted.service.HealthService;
 import com.unprompted.service.LibraryService;
 import com.unprompted.service.PageMetaService;
 import com.unprompted.service.SearchService;
@@ -25,6 +26,7 @@ import com.unprompted.util.SafeFetcher;
 import com.unprompted.web.ApiResponse;
 import com.unprompted.web.CommunityHandler;
 import com.unprompted.web.DistillHandler;
+import com.unprompted.web.HealthHandler;
 import com.unprompted.web.LibraryHandler;
 import com.unprompted.web.ProfileHandler;
 import com.unprompted.web.PublicGuard;
@@ -536,7 +538,7 @@ public class TestRunner {
         CommunityHandler community = new CommunityHandler();
         ProfileHandler profile = new ProfileHandler();
         DistillHandler distill = new DistillHandler(new DistillService(), publicMode ? 4 : 0);
-        server.route("GET", "/api/health", request -> ApiResponse.ok(Map.of("ok", true)));
+        server.route("GET", "/api/health", new HealthHandler(new HealthService(), publicMode)::get);
         server.route("POST", "/api/echo", request -> ApiResponse.ok(request.jsonBody()));
         server.route("POST", "/api/distill", distill::distill);
         server.route("GET", "/api/library", library::list);
@@ -608,6 +610,8 @@ public class TestRunner {
             HttpResponse<String> health = call(cookieClient(), "GET", base + "/api/health", null);
             check("Public: /api/health is cheap and cookie-free",
                     health.statusCode() == 200 && health.headers().firstValue("Set-Cookie").isEmpty());
+            check("Public: /api/health says \"publicMode\": true, so the page keeps visitor data in the browser",
+                    Boolean.TRUE.equals(Json.asObject(Json.parse(health.body())).get("publicMode")));
 
             // --- session isolation
             HttpResponse<String> saved = call(alice, "POST", base + "/api/library", Json.write(libraryBody(1)));
@@ -700,6 +704,9 @@ public class TestRunner {
             HttpClient one = cookieClient();
             HttpClient two = cookieClient();
             HttpResponse<String> r = call(one, "POST", base + "/api/library", Json.write(libraryBody(1)), "Origin", "https://evil.example");
+            HttpResponse<String> localHealth = call(one, "GET", base + "/api/health", null);
+            check("Local mode (flag off): /api/health has no publicMode field",
+                    localHealth.statusCode() == 200 && !Json.asObject(Json.parse(localHealth.body())).containsKey("publicMode"));
             check("Local mode (flag off): no cookie, no security headers, no Origin check, one shared library, saved in data/",
                     r.statusCode() == 201 && r.headers().firstValue("Set-Cookie").isEmpty()
                             && r.headers().firstValue("Content-Security-Policy").isEmpty()
