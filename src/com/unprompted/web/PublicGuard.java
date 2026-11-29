@@ -25,10 +25,10 @@ import java.util.function.LongSupplier;
  *   <li>refuses writes that come from another website (Origin check).</li>
  * </ol>
  *
- * <p>In the demo the Java server is only reachable through a Cloudflare Worker, which sets the
- * headers {@code X-Client-IP}, {@code X-Forwarded-Host} and {@code X-Forwarded-Proto} (and deletes
- * any copies a visitor tried to send). That is why this class trusts those headers. When the app runs
- * on your own computer none of this code is used.</p>
+ * <p>In the demo the Java server sits behind a hosting platform (Vercel) that sets the headers
+ * {@code X-Forwarded-Host}, {@code X-Forwarded-Proto} and a client-IP header (see CLIENT_IP_HEADER below)
+ * and overwrites any copies a visitor tried to send. That is why this class trusts those headers. When the
+ * app runs on your own computer none of this code is used.</p>
  */
 public class PublicGuard {
 
@@ -190,13 +190,24 @@ public class PublicGuard {
         return lower;
     }
 
-    /** The visitor's IP: the Worker's X-Client-IP, else CF-Connecting-IP, else the socket's address. */
+    /**
+     * The one request header we trust for the visitor's IP address. It must be a header that the
+     * hosting platform in front of this server always overwrites, otherwise a visitor could fake it
+     * and escape the rate limits. Set the CLIENT_IP_HEADER environment variable to change it
+     * (on Vercel: x-vercel-forwarded-for). Default: X-Client-IP.
+     */
+    private static final String CLIENT_IP_HEADER = readClientIpHeader();
+
+    private static String readClientIpHeader() {
+        String configured = System.getenv("CLIENT_IP_HEADER");
+        return (configured == null || configured.trim().isEmpty()) ? "X-Client-IP" : configured.trim();
+    }
+
+    /** The visitor's IP from the trusted header, else the socket's address (the proxy's, so one shared bucket). */
     public static String clientIp(HttpExchange exchange) {
-        for (String name : new String[] {"X-Client-IP", "CF-Connecting-IP"}) {
-            String value = firstValue(exchange.getRequestHeaders().getFirst(name));
-            if (value != null && !value.isEmpty() && value.length() <= 64) {
-                return value;
-            }
+        String value = firstValue(exchange.getRequestHeaders().getFirst(CLIENT_IP_HEADER));
+        if (value != null && !value.isEmpty() && value.length() <= 64) {
+            return value;
         }
         InetSocketAddress remote = exchange.getRemoteAddress();
         return remote == null ? "unknown" : remote.getAddress().getHostAddress();

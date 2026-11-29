@@ -105,7 +105,7 @@ Codes: `INVALID_INPUT` 400, `NOT_FOUND` 404, `DUPLICATE` 409, `EXTRACTION_FAILED
 `SOURCE_UNAVAILABLE` 502, `INTERNAL` 500.
 
 Public demo only (`PUBLIC_MODE=true`, see "Public demo mode" below): `RATE_LIMITED` 429 (with a
-`Retry-After` header, in seconds) and `FORBIDDEN` 403. The Cloudflare Worker can also answer
+`Retry-After` header, in seconds) and `FORBIDDEN` 403. The hosting platform can also answer
 `STARTING` 503 (with `Retry-After`) while the container wakes up.
 
 ### Resource object (shared shape)
@@ -198,7 +198,7 @@ light & dark themes, fully responsive down to 360px, visible focus rings, reduce
 
 ## Public demo mode (`PUBLIC_MODE=true`)
 
-Only used by the Cloudflare deployment (see `DEPLOY.md`). Without this environment variable the app
+Only used by the public demo deployment (see `DEPLOY.md`). Without this environment variable the app
 behaves exactly as described above: one local user, data saved in `data/`, reachable from localhost only.
 Every endpoint, request and response shape above stays the same; what changes around them:
 

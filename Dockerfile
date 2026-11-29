@@ -1,4 +1,4 @@
-# Unprompted: public-demo image (used by the Cloudflare deployment, see DEPLOY.md).
+# Unprompted: public-demo image (used for the Vercel deployment, see DEPLOY.md).
 # Not needed for running the app on your own computer: use ./run.sh for that.
 
 # ---- Stage 1: compile the Java sources (JDK) ----
@@ -17,10 +17,11 @@ COPY web ./web
 COPY seed ./seed
 
 # PUBLIC_MODE=true: one private in-memory workspace per visitor, rate limits, security headers.
-# The server listens on 0.0.0.0:8080 inside the container; only the Cloudflare Worker can reach it.
+# The server listens on 0.0.0.0:8080 inside the container; only the hosting platform can reach it.
 ENV PUBLIC_MODE=true \
     PORT=8080 \
     UNPROMPTED_NO_BROWSER=1 \
+    CLIENT_IP_HEADER=x-vercel-forwarded-for \
     JAVA_TOOL_OPTIONS="-Xmx400m -XX:+UseSerialGC"
 
 USER unprompted

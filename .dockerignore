@@ -7,7 +7,6 @@ out/
 data/
 docs/
 test/
-cloudflare/
 unprompted.zip
 *.md
 run.sh
