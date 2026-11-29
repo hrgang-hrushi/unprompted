@@ -1,0 +1,16 @@
+.git
+.github
+.idea
+.vscode
+.DS_Store
+out/
+data/
+docs/
+test/
+cloudflare/
+unprompted.zip
+*.md
+run.sh
+run.bat
+Dockerfile
+.dockerignore

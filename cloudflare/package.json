@@ -1,0 +1,20 @@
+{
+  "name": "unprompted-cloudflare",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker + Container that serves the Unprompted public demo",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "typecheck": "tsc --noEmit",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "typescript": "7.0.2",
+    "wrangler": "4.169.1"
+  },
+  "engines": { "node": ">=20" }
+}
