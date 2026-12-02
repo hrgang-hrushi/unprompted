@@ -1,12 +1,13 @@
 package com.unprompted;
 
+import com.unprompted.service.CommunityService;
 import com.unprompted.service.DistillService;
 import com.unprompted.service.HealthService;
+import com.unprompted.service.LibraryService;
 import com.unprompted.service.NewsService;
 import com.unprompted.service.PageMetaService;
 import com.unprompted.service.SearchService;
-import com.unprompted.service.SessionStore;
-import com.unprompted.service.VisitorState;
+import com.unprompted.service.UserService;
 import com.unprompted.source.ContentSource;
 import com.unprompted.source.DevToSource;
 import com.unprompted.source.DocsSource;
@@ -19,15 +20,12 @@ import com.unprompted.web.DistillHandler;
 import com.unprompted.web.HealthHandler;
 import com.unprompted.web.LibraryHandler;
 import com.unprompted.web.NewsHandler;
-import com.unprompted.web.PublicGuard;
 import com.unprompted.web.ProfileHandler;
 import com.unprompted.web.SearchHandler;
 import com.unprompted.web.WebServer;
 
 import java.io.IOException;
 import java.net.BindException;
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -50,15 +48,9 @@ public class App {
         Path home = Paths.get(System.getProperty("unprompted.home", ".")).toAbsolutePath().normalize();
         int port = readPort();
 
-        // PUBLIC_MODE=true is only set by the public demo (see DEPLOY.md). On your own computer it is
-        // off, and the app behaves exactly as before: one user, saved in data/, reachable from localhost only.
-        boolean publicMode = isPublicMode();
-
         // CONCEPT: Classes & Objects — the program is a set of objects, each with one job,
         // that are created here and handed to each other.
-        JsonStore store = publicMode
-                ? JsonStore.inMemory(home.resolve("seed")) // public demo: never writes a file
-                : new JsonStore(home.resolve("data"), home.resolve("seed"));
+        JsonStore store = new JsonStore(home.resolve("data"), home.resolve("seed"));
         HealthService health = new HealthService();
 
         HackerNewsSource hackerNews = new HackerNewsSource();
@@ -71,37 +63,30 @@ public class App {
         sources.add(new StackOverflowSource());
         sources.add(new DocsSource());
 
-        // The visitor's own data (profile, library, community view) lives in a SessionStore:
-        // one shared VisitorState locally, one per browser in the public demo.
-        SessionStore sessions;
+        UserService users = new UserService(store);
+        LibraryService library = new LibraryService(store);
+        CommunityService community = new CommunityService(store, users);
         // CONCEPT: Exception Handling — a friendly message instead of a crash if data/ can't be read.
         try {
-            sessions = publicMode ? SessionStore.publicDemo(store) : SessionStore.local(new VisitorState(store));
+            users.load();
+            library.load();
+            community.load();
         } catch (IOException ex) {
             System.err.println("Couldn't read the data folder (" + store.getDataDir() + "): " + ex.getMessage());
             System.err.println("Check that the folder exists and you have permission to write to it.");
             System.exit(1);
-            return;
         }
 
         PageMetaService pageMeta = new PageMetaService(); // shared: one cache of cover pictures
         NewsService news = new NewsService(hackerNews, devTo, store, health, pageMeta);
-        SearchService search = new SearchService(sources, store, health, sessions.peek(null).library(), pageMeta);
+        SearchService search = new SearchService(sources, store, health, library, pageMeta);
         DistillService distill = new DistillService();
 
         WebServer server = new WebServer(home.resolve("web"));
-        server.setSessionStore(sessions);
-        if (publicMode) {
-            server.setPublicGuard(new PublicGuard(sessions, home.resolve("web")));
-        }
-        registerRoutes(server, news, search, distill, health, publicMode ? 4 : 0, publicMode);
+        registerRoutes(server, news, search, distill, library, community, users, health);
 
         try {
-            if (publicMode) {
-                server.start(readBindAddress("0.0.0.0"), port); // inside the container; only the Worker can reach it
-            } else {
-                server.start(readBindAddress(null), port);
-            }
+            server.start(port);
         } catch (BindException ex) {
             System.err.println("Port " + port + " is already in use (is Unprompted already running?).");
             System.err.println("Close the other program, or pick another port:  PORT=8081 ./run.sh");
@@ -114,12 +99,10 @@ public class App {
         String url = "http://localhost:" + port;
         System.out.println();
         System.out.println("  Unprompted " + VERSION + " - the human layer for AI-built projects");
-        System.out.println("  Running at " + url + (publicMode ? "  (PUBLIC_MODE: per-visitor, in-memory data)" : ""));
+        System.out.println("  Running at " + url);
         System.out.println("  Press Ctrl+C to stop.");
         System.out.println();
-        if (!publicMode) {
-            openBrowser(url);
-        }
+        openBrowser(url);
         warmUpNews(news);
     }
 
@@ -142,14 +125,15 @@ public class App {
     }
 
     private static void registerRoutes(WebServer server, NewsService news, SearchService search, DistillService distill,
-                                       HealthService health, int maxConcurrentDistills, boolean publicMode) {
-        HealthHandler healthHandler = new HealthHandler(health, publicMode);
+                                       LibraryService library, CommunityService community, UserService users,
+                                       HealthService health) {
+        HealthHandler healthHandler = new HealthHandler(health);
         NewsHandler newsHandler = new NewsHandler(news);
         SearchHandler searchHandler = new SearchHandler(search);
-        DistillHandler distillHandler = new DistillHandler(distill, maxConcurrentDistills);
-        LibraryHandler libraryHandler = new LibraryHandler();
-        CommunityHandler communityHandler = new CommunityHandler();
-        ProfileHandler profileHandler = new ProfileHandler();
+        DistillHandler distillHandler = new DistillHandler(distill);
+        LibraryHandler libraryHandler = new LibraryHandler(library);
+        CommunityHandler communityHandler = new CommunityHandler(community);
+        ProfileHandler profileHandler = new ProfileHandler(users, library, community);
 
         server.route("GET", "/api/health", healthHandler::get);
         server.route("GET", "/api/news", newsHandler::list);
@@ -165,27 +149,6 @@ public class App {
         server.route("POST", "/api/community/{id}/vote", communityHandler::vote);
         server.route("GET", "/api/me", profileHandler::get);
         server.route("PUT", "/api/me", profileHandler::update);
-    }
-
-    /** True when the PUBLIC_MODE environment variable is "true" (or "1"). Anything else, or nothing, means false. */
-    static boolean isPublicMode() {
-        String value = System.getenv("PUBLIC_MODE");
-        return value != null && (value.trim().equalsIgnoreCase("true") || value.trim().equals("1"));
-    }
-
-    /**
-     * The address to listen on: BIND_ADDRESS if it is set, otherwise the fallback.
-     * With no fallback (null) the answer is the loopback address, so only this computer can connect.
-     */
-    private static InetAddress readBindAddress(String fallback) {
-        String value = System.getenv("BIND_ADDRESS");
-        String wanted = value == null || value.isBlank() ? fallback : value.trim();
-        try {
-            return wanted == null ? InetAddress.getLoopbackAddress() : InetAddress.getByName(wanted);
-        } catch (UnknownHostException ex) {
-            System.err.println("BIND_ADDRESS=\"" + wanted + "\" isn't a valid address; using the loopback address.");
-            return InetAddress.getLoopbackAddress();
-        }
     }
 
     /** Reads the PORT environment variable; 8080 if it is missing or not a valid number. */

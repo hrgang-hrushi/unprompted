@@ -237,7 +237,7 @@ public final class SafeFetcher {
 
     /**
      * Returns the IPv4 address hidden inside an IPv6 address, or null if there is none:
-     * IPv4-compatible ::a.b.c.d, NAT64 64:ff9b::a.b.c.d, 6to4 2002:aabb:ccdd:: and Teredo 2001:0::/32.
+     * IPv4-compatible ::a.b.c.d, NAT64 64:ff9b::a.b.c.d, and 6to4 2002:aabb:ccdd::.
      * (IPv4-mapped ::ffff:a.b.c.d is already turned into an Inet4Address by Java.)
      */
     private static byte[] embeddedIpv4(byte[] b) {
@@ -262,11 +262,6 @@ public final class SafeFetcher {
         }
         if ((b[0] & 0xff) == 0x20 && (b[1] & 0xff) == 0x02) { // 6to4: 2002:AABB:CCDD::/48
             return new byte[] {b[2], b[3], b[4], b[5]};
-        }
-        if ((b[0] & 0xff) == 0x20 && b[1] == 0x01 && b[2] == 0 && b[3] == 0) { // Teredo 2001:0::/32
-            // The Teredo server's IPv4 address sits in bytes 4-7, the client's (bit-flipped) in bytes 12-15.
-            // The client part is what a tunnel would deliver to, so that is the one we check.
-            return new byte[] {(byte) ~b[12], (byte) ~b[13], (byte) ~b[14], (byte) ~b[15]};
         }
         return null;
     }

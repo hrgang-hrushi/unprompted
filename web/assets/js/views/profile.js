@@ -1,6 +1,6 @@
 // Profile: edit name/handle, stats, theme, shortcuts, about.
 import { html, icon, setHTML, avatarTint, isMac } from "../util.js";
-import { api, getMode, isPublicMode } from "../api.js";
+import { api, getMode } from "../api.js";
 import { errorState, toast, announce } from "../ui.js";
 import { setMe, state, on } from "../store.js";
 import { getTheme, setTheme, THEME_LABELS } from "../theme.js";
@@ -99,17 +99,11 @@ export default {
           </section>
 
           <section class="setting" aria-labelledby="set-about">
-            ${isPublicMode() ? html`
-            <div class="setting-intro"><h2 class="setting-title" id="set-about">About your data</h2><p class="muted">Saved in this browser only.</p></div>
-            <div class="setting-body about">
-              <p data-demo-note>This is a public demo. Your library, profile and posts are saved in this browser only.</p>
-              <p class="muted">Clearing this site's data, or using another browser or device, starts you fresh. Connected to the Unprompted server${state.health?.version ? `, version ${state.health.version}` : ""}.</p>
-            </div>` : html`
             <div class="setting-intro"><h2 class="setting-title" id="set-about">About your data</h2><p class="muted">Nothing leaves this computer except searches to public sources.</p></div>
             <div class="setting-body about">
               <p>Your library, posts and profile are stored as plain JSON files in <span class="mono">data/</span> next to the app. Open them in any editor.</p>
               <p class="muted">${getMode() === "mock" ? "Right now you're on built-in sample data, kept only for this browser tab." : `Connected to the Unprompted server${state.health?.version ? `, version ${state.health.version}` : ""}.`}</p>
-            </div>`}
+            </div>
           </section>
         </div>`);
       bindForm();

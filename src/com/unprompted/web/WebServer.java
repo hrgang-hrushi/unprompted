@@ -1,12 +1,9 @@
 package com.unprompted.web;
 
-import com.sun.net.httpserver.HttpContext;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.unprompted.exception.NotFoundException;
-import com.unprompted.exception.RateLimitedException;
 import com.unprompted.exception.UnpromptedException;
-import com.unprompted.service.SessionStore;
 import com.unprompted.util.Json;
 
 import java.io.IOException;
@@ -74,21 +71,9 @@ public class WebServer {
     private final Path webRoot;
     private HttpServer server;
     private ExecutorService workers;
-    private SessionStore sessions;   // who is the visitor? (see SessionStore)
-    private PublicGuard guard;       // null on your own computer; set for the public demo
 
     public WebServer(Path webRoot) {
         this.webRoot = webRoot;
-    }
-
-    /** Tells the server how to find the visitor of each request. Without it, handlers that need a visitor can't run. */
-    public void setSessionStore(SessionStore sessions) {
-        this.sessions = sessions;
-    }
-
-    /** Switches on the public-demo protections (headers, cookies, rate limits, Origin check). */
-    public void setPublicGuard(PublicGuard guard) {
-        this.guard = guard;
     }
 
     /** Registers an endpoint, e.g. {@code route("GET", "/api/news", news::list)}. */
@@ -103,18 +88,9 @@ public class WebServer {
      */
     public void start(int port) throws IOException {
         // Loopback only: other computers on the Wi-Fi can't reach this app.
-        start(InetAddress.getLoopbackAddress(), port);
-    }
-
-    /** Starts listening on a specific address (the public demo binds 0.0.0.0 inside its container). */
-    public void start(InetAddress bindAddress, int port) throws IOException {
-        server = HttpServer.create(new InetSocketAddress(bindAddress, port), 0);
-        HttpContext apiContext = server.createContext("/api/", this::handleApi);
-        HttpContext pageContext = server.createContext("/", new StaticFileHandler(webRoot));
-        if (guard != null) {
-            apiContext.getFilters().add(guard.filter());
-            pageContext.getFilters().add(guard.filter());
-        }
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
+        server.createContext("/api/", this::handleApi);
+        server.createContext("/", new StaticFileHandler(webRoot));
         workers = Executors.newFixedThreadPool(16);
         server.setExecutor(workers);
         server.start();
@@ -144,11 +120,7 @@ public class WebServer {
         int status = 500;
         // CONCEPT: Exception Handling — try / catch (several kinds) / finally, all in one place.
         try {
-            if (guard != null) {
-                // Public demo: the container is only reachable through our Worker, so no Host
-                // allowlist; instead: rate limits and the Origin check.
-                guard.checkApi(exchange, method, path);
-            } else if (!isLocalHost(exchange.getRequestHeaders().getFirst("Host"))) {
+            if (!isLocalHost(exchange.getRequestHeaders().getFirst("Host"))) {
                 // Blocks "DNS rebinding": a web page on another site pretending to be localhost.
                 throw new UnpromptedException("INVALID_INPUT", "This app only answers requests made to localhost.",
                         "Open it at http://localhost:" + getPort() + " instead.", 403);
@@ -159,9 +131,6 @@ public class WebServer {
         } catch (UnpromptedException ex) {
             // Expected problems: a friendly message the UI can show as-is.
             status = ex.getHttpStatus();
-            if (ex instanceof RateLimitedException) {
-                exchange.getResponseHeaders().set("Retry-After", String.valueOf(((RateLimitedException) ex).getRetryAfterSeconds()));
-            }
             sendJson(exchange, status, errorEnvelope(ex.getCode(), ex.getMessage(), ex.getHint()));
         } catch (Throwable ex) {
             // Bugs and surprises (even errors like StackOverflowError): log the details for us,
@@ -191,7 +160,7 @@ public class WebServer {
             }
             pathExists = true;
             if (route.method.equals(method)) {
-                return route.handler.handle(new ApiRequest(exchange, params, sessions));
+                return route.handler.handle(new ApiRequest(exchange, params));
             }
         }
         if (pathExists) {

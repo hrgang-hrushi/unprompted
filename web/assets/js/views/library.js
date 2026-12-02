@@ -2,7 +2,7 @@
 // move between collections, delete with undo. Row controls appear on hover/focus on
 // desktop and live behind a "⋯" sheet on narrow screens.
 import { html, icon, setHTML, relTime, fullDate, storage, debounce } from "../util.js";
-import { api, isPublicMode } from "../api.js";
+import { api } from "../api.js";
 import { skeletonRows, emptyState, errorState, toast, errorToast, announce, makeDialog, openDialog } from "../ui.js";
 import { navigate, hrefFor } from "../router.js";
 import { resourceCard, register } from "../cards.js";
@@ -160,7 +160,7 @@ export default {
       if (!items.length) {
         setHTML(list, emptyState({
           icon: "bookmark", title: "Your library is empty",
-          body: html`Save anything worth keeping from Search, AI News or a distilled page. It'll wait here with your notes until you're ready.${isPublicMode() ? html`<br><span data-demo-note>This is a public demo. Your library, profile and posts are saved in this browser only.</span>` : ""}`,
+          body: "Save anything worth keeping from Search, AI News or a distilled page. It'll wait here with your notes until you're ready.",
           actions: html`<a class="btn btn--primary" href="#/search">${icon("search", "i-sm")}Find something to read</a><a class="btn" href="#/news">Browse AI News</a>`,
         }));
         return;

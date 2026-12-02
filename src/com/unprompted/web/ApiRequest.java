@@ -3,8 +3,6 @@ package com.unprompted.web;
 import com.sun.net.httpserver.HttpExchange;
 import com.unprompted.exception.InvalidInputException;
 import com.unprompted.exception.UnpromptedException;
-import com.unprompted.service.SessionStore;
-import com.unprompted.service.VisitorState;
 import com.unprompted.util.Json;
 
 import java.io.ByteArrayOutputStream;
@@ -27,31 +25,11 @@ public class ApiRequest {
     private final HttpExchange exchange;
     private final HashMap<String, String> query;
     private final HashMap<String, String> pathParams;
-    private final SessionStore sessions;
 
     public ApiRequest(HttpExchange exchange, HashMap<String, String> pathParams) {
-        this(exchange, pathParams, null);
-    }
-
-    public ApiRequest(HttpExchange exchange, HashMap<String, String> pathParams, SessionStore sessions) {
         this.exchange = exchange;
         this.pathParams = pathParams;
-        this.sessions = sessions;
         this.query = parseQuery(exchange.getRequestURI().getRawQuery());
-    }
-
-    private String sessionId() {
-        return (String) exchange.getAttribute(PublicGuard.SESSION_ATTRIBUTE); // null on your own computer
-    }
-
-    /** The visitor's data for a read-only request (a visitor who never wrote anything sees an empty library). */
-    public VisitorState visitor() {
-        return sessions.peek(sessionId());
-    }
-
-    /** The visitor's data for a request that changes something: created on first use. */
-    public VisitorState writableVisitor() throws IOException {
-        return sessions.getOrCreate(sessionId());
     }
 
     public String getMethod() {

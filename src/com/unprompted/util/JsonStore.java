@@ -24,20 +24,6 @@ public class JsonStore {
         this.seedDir = seedDir;
     }
 
-    /**
-     * A store that never touches the disk: {@link #load} only reads seed/ and {@link #save} does
-     * nothing. Used by the public demo ({@code PUBLIC_MODE=true}), where every visitor's data
-     * lives in memory only and is gone when the server restarts.
-     */
-    public static JsonStore inMemory(Path seedDir) {
-        return new JsonStore(null, seedDir);
-    }
-
-    /** True for a store made by {@link #inMemory}. */
-    public boolean isInMemory() {
-        return dataDir == null;
-    }
-
     public Path getDataDir() {
         return dataDir;
     }
@@ -57,9 +43,6 @@ public class JsonStore {
     }
 
     private Object load(String fileName, boolean isRetry) throws IOException {
-        if (dataDir == null) {
-            return loadSeed(fileName); // in-memory mode: the seed is the starting point, nothing is copied
-        }
         Path file = dataDir.resolve(fileName);
         if (!Files.exists(file)) {
             Path seed = seedDir.resolve(fileName);
@@ -98,9 +81,6 @@ public class JsonStore {
 
     /** Writes the value as pretty JSON to data/&lt;fileName&gt; safely (temp file + rename). */
     public synchronized void save(String fileName, Object value) throws IOException {
-        if (dataDir == null) {
-            return; // in-memory mode: the service already holds the data; there is nothing to write
-        }
         Files.createDirectories(dataDir);
         Path target = dataDir.resolve(fileName);
         Path temp = dataDir.resolve(fileName + ".tmp");

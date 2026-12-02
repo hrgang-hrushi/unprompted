@@ -29,8 +29,6 @@ public class CommunityService {
 
     private final JsonStore store;
     private final UserService users;
-    private int maxNewPosts = Integer.MAX_VALUE; // the public demo lowers this (see setMaxNewPosts)
-    private int newPosts = 0;                    // posts created since this service started
 
     // CONCEPT: Collections — all posts live in one ArrayList.
     private final ArrayList<CommunityPost> posts = new ArrayList<>();
@@ -38,11 +36,6 @@ public class CommunityService {
     public CommunityService(JsonStore store, UserService users) {
         this.store = store;
         this.users = users;
-    }
-
-    /** Limits how many posts can be created (the public demo allows 20 per visitor). */
-    public synchronized void setMaxNewPosts(int maxNewPosts) {
-        this.maxNewPosts = maxNewPosts;
     }
 
     public synchronized void load() throws IOException {
@@ -130,10 +123,6 @@ public class CommunityService {
 
     /** Creates a post by the current user ({@code POST /api/community}), after validating every field. */
     public synchronized Map<String, Object> create(Map<String, Object> body) throws UnpromptedException {
-        if (newPosts >= maxNewPosts) {
-            throw new InvalidInputException("You've reached the limit of " + maxNewPosts + " posts.",
-                    "This is a demo. Run the app on your own computer for more.");
-        }
         String kind = Json.requireString(body, "kind", "");
         boolean kindOk = false;
         for (String allowed : KINDS) {
@@ -190,7 +179,6 @@ public class CommunityService {
             posts.remove(post); // undo, so memory and disk stay the same
             throw ex;
         }
-        newPosts++;
         return post.toJson(me.getHandle());
     }
 

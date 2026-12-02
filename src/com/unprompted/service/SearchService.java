@@ -375,11 +375,6 @@ public class SearchService {
 
     /** Up to 8 quick suggestions for the search box: popular topics + titles in the library. No network. */
     public Map<String, Object> suggest(String prefix) {
-        return suggest(prefix, library.titles());
-    }
-
-    /** Same, but with the titles of a specific visitor's library (the public demo has one library per visitor). */
-    public Map<String, Object> suggest(String prefix, java.util.List<String> libraryTitles) {
         ArrayList<String> suggestions = new ArrayList<>();
         String p = prefix == null ? "" : prefix.trim().toLowerCase(Locale.ROOT);
         if (!p.isEmpty()) {
@@ -387,7 +382,7 @@ public class SearchService {
             for (String popular : POPULAR_QUERIES) {
                 candidates.add(popular);
             }
-            candidates.addAll(libraryTitles);
+            candidates.addAll(library.titles());
             // Pass 1: starts with the text. Pass 2: any word starts with it.
             for (String candidate : candidates) {
                 if (suggestions.size() < 8 && candidate.toLowerCase(Locale.ROOT).startsWith(p) && !suggestions.contains(candidate)) {

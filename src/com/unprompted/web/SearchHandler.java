@@ -19,6 +19,6 @@ public class SearchHandler {
     }
 
     public ApiResponse suggest(ApiRequest request) {
-        return ApiResponse.ok(search.suggest(request.query("q", ""), request.visitor().library().titles()));
+        return ApiResponse.ok(search.suggest(request.query("q", "")));
     }
 }
