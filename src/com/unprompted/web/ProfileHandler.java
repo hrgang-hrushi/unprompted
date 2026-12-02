@@ -25,11 +25,19 @@ public class ProfileHandler {
     }
 
     public ApiResponse get(ApiRequest request) {
-        return ApiResponse.ok(profileJson(users.getUser()));
+        synchronized (community) {
+            return ApiResponse.ok(profileJson(users.getUser()));
+        }
     }
 
     public ApiResponse update(ApiRequest request) throws UnpromptedException, IOException {
         Map<String, Object> body = request.jsonBody();
+        synchronized (community) {
+            return ApiResponse.ok(profileJson(updateProfile(body)));
+        }
+    }
+
+    private User updateProfile(Map<String, Object> body) throws UnpromptedException {
         String oldHandle = users.getUser().getHandle();
         // Check the handle isn't someone else's before changing anything.
         community.checkHandleAvailable(Json.requireString(body, "handle", oldHandle).trim(), oldHandle);
@@ -45,7 +53,7 @@ public class ProfileHandler {
             users.update(undo);
             throw ex;
         }
-        return ApiResponse.ok(profileJson(updated));
+        return updated;
     }
 
     private Map<String, Object> profileJson(User user) {
