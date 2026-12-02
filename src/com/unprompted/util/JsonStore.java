@@ -83,7 +83,25 @@ public class JsonStore {
     public synchronized void save(String fileName, Object value) throws IOException {
         Files.createDirectories(dataDir);
         Path target = dataDir.resolve(fileName);
-        Path temp = dataDir.resolve(fileName + ".tmp");
+        try (var temp = new TemporaryFile(Files.createTempFile(dataDir, "unprompted-", ".tmp"))) {
+            writeAndReplace(temp.path, target, value);
+        }
+    }
+
+    private static final class TemporaryFile implements AutoCloseable {
+        private final Path path;
+
+        TemporaryFile(Path path) {
+            this.path = path;
+        }
+
+        @Override
+        public void close() throws IOException {
+            Files.deleteIfExists(path);
+        }
+    }
+
+    private void writeAndReplace(Path temp, Path target, Object value) throws IOException {
         // CONCEPT: Exception Handling — try-with-resources closes the writer automatically.
         try (BufferedWriter writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
             writer.write(Json.writePretty(value));
