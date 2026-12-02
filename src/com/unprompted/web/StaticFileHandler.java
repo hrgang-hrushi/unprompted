@@ -8,6 +8,7 @@ import java.io.OutputStream;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
@@ -76,7 +77,13 @@ public class StaticFileHandler implements HttpHandler {
             }
 
             // Resolve inside web/ and make sure the result is STILL inside web/ (no "../" tricks).
-            Path file = root.resolve(path.substring(1)).normalize();
+            Path file;
+            try {
+                file = root.resolve(path.substring(1)).normalize();
+            } catch (InvalidPathException ex) {
+                sendText(exchange, 400, "Bad path");
+                return;
+            }
             if (!file.startsWith(root)) {
                 sendText(exchange, 403, "Forbidden");
                 return;
@@ -93,17 +100,25 @@ public class StaticFileHandler implements HttpHandler {
                 return;
             }
 
-            byte[] bytes = Files.readAllBytes(file);
+            Path realFile = file.toRealPath();
+            if (!realFile.startsWith(root.toRealPath())) {
+                sendText(exchange, 403, "Forbidden");
+                return;
+            }
+            long size = Files.size(realFile);
             exchange.getResponseHeaders().set("Content-Type", mimeTypeOf(file));
             exchange.getResponseHeaders().set("Cache-Control", "no-cache");
             exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
-            if (method.equals("HEAD")) {
+            exchange.getResponseHeaders().set("X-Frame-Options", "DENY");
+            exchange.getResponseHeaders().set("Content-Security-Policy", "frame-ancestors 'none'");
+            exchange.getResponseHeaders().set("Content-Length", Long.toString(size));
+            if (method.equals("HEAD") || size == 0) {
                 exchange.sendResponseHeaders(200, -1);
                 return;
             }
-            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.sendResponseHeaders(200, size);
             try (OutputStream out = exchange.getResponseBody()) {
-                out.write(bytes);
+                Files.copy(realFile, out);
             }
         } finally {
             // CONCEPT: Exception Handling — finally runs whether we returned early, succeeded or failed.
