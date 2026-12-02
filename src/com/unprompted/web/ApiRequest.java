@@ -68,7 +68,8 @@ public class ApiRequest {
      */
     public Map<String, Object> jsonBody() throws UnpromptedException, IOException {
         String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
-        if (contentType == null || !contentType.trim().toLowerCase().startsWith("application/json")) {
+        String mediaType = contentType == null ? "" : contentType.split(";", 2)[0].trim();
+        if (!mediaType.equalsIgnoreCase("application/json")) {
             throw new UnpromptedException("INVALID_INPUT", "The request body must be sent as JSON.",
                     "Set the header Content-Type: application/json.", 415);
         }
