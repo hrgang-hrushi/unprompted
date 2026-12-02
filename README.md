@@ -108,7 +108,7 @@ Press `Ctrl+C` in the terminal to stop it.
 run.bat test         # Windows
 ```
 
-You should see `50 passed, 0 failed`.
+You should see `53 passed, 0 failed`.
 
 ## Quick tour for a first-time user
 

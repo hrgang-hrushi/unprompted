@@ -10,7 +10,7 @@ Goal: each of you can explain how this app works and answer an instructor's ques
 3. Quiz each other on section 5: answer first, then read the model answer.
 4. Each person does two exercises from section 6 on a copy of the project, and runs some manual tests from section 7.
 
-Everything below was checked against the working tree after the latest commit (`3e3bab1`), which includes the newer, not-yet-committed `SafeFetcher`, `PageMetaService`, cover images and redesigned UI. `./run.sh test` prints `50 passed, 0 failed`. Line numbers like `WebServer.java:113` will drift if the code changes; search for the method name if a line looks off.
+Everything below was checked against the working tree after the latest commit (`3e3bab1`), which includes the newer, not-yet-committed `SafeFetcher`, `PageMetaService`, cover images and redesigned UI. `./run.sh test` prints `53 passed, 0 failed`. Line numbers like `WebServer.java:113` will drift if the code changes; search for the method name if a line looks off.
 
 ---
 
@@ -97,7 +97,7 @@ About 6,300 lines of Java (`src/`), a 504-line test file, and about 3,350 lines 
 | | `StaticFileHandler` 129 | Serves `web/` files safely. |
 | | `Search/News/Distill/Library/Community/Profile/HealthHandler` (21-60 each) | Thin: read the request, call a service, wrap in `ApiResponse`. |
 
-Other folders: `test/TestRunner.java` (50 checks, no JUnit), `seed/` (fallback content), `data/` (your saved data, created on first run, git-ignored), `docs/` (CONTRACT = the API, CONCEPTS = concept map).
+Other folders: `test/TestRunner.java` (53 checks, no JUnit), `seed/` (fallback content), `data/` (your saved data, created on first run, git-ignored), `docs/` (CONTRACT = the API, CONCEPTS = concept map).
 
 **`web/`** (plain JavaScript modules): `index.html` holds the shell (sidebar, top bar, bottom tab bar) and loads `assets/js/main.js`; `router.js` maps `#/` (Today), `#/news`, `#/search`, `#/distill`, `#/library`, `#/community`, `#/profile` to files in `views/` (`today.js`, `news.js`, `search.js`, `distill.js`, `library.js`, `community.js`, `profile.js`); `api.js` is the only file that talks to Java; `cards.js` draws one result row (thumbnail or tinted initial tile, Save and Distill buttons) and the Save logic; `ui.js` has dialogs, toasts, banners and error states; `palette.js` is the ⌘K / Ctrl+K palette; `shortcuts.js` the keyboard shortcuts (`/`, `?`, `g` then a letter); `theme.js` the light/dark/system theme; `store.js` is tiny shared state; `mock.js` is fake data used when the server is unreachable or the URL has `?mock=1`.
 
@@ -494,11 +494,11 @@ Answer in your own words; these show *what is true in this code*. If you are not
 
 **28. What would break without the three `catch` clauses in `gather`?** `ExecutionException` is checked, so it would not compile. If you just rethrew it, one failing website would fail the whole search instead of giving partial results plus a warning.
 
-**29. How do you know it works?** `./run.sh test` runs 50 checks (JSON, polymorphism, ranking, distill, SSRF guard, library, user validation, cover-picture parsing, a real server returning 415/400), plus the manual scenarios in section 7.
+**29. How do you know it works?** `./run.sh test` runs 53 checks (JSON, polymorphism, ranking, distill, SSRF guard, library, user validation, cover-picture parsing, a real server returning 415/400), plus the manual scenarios in section 7.
 
 ### AI accountability
 
-**30. Which part did AI write and how did you verify it?** Be honest: a lot of it. What we did: read every file (tours), ran the 50 tests, tried the 11 manual scenarios, and made small changes ourselves (section 6) to prove we understand it. *Only claim what you personally did.*
+**30. Which part did AI write and how did you verify it?** Be honest: a lot of it. What we did: read every file (tours), ran the 53 tests, tried the 11 manual scenarios, and made small changes ourselves (section 6) to prove we understand it. *Only claim what you personally did.*
 
 **31. Point to a bug AI introduced and how it was fixed.** Best verifiable one, in commit `1a9b25d`: the first version read request fields with `Json.getString`, which **quietly converted or ignored wrong types** (e.g. `"tags": "java"` was ignored and a numeric note became text). The review fix added `Json.requireString`/`requireStringList` (`Json.java:421`, `:438`) that return a 400 instead, and tests: "Community: tags as a string -> 400" and "Library: PATCH with a non-text note is rejected". The same commit fixed a Hacker News bug where `<p>` without `</p>` glued sentences together (`Text.htmlToText`).
 
@@ -530,14 +530,14 @@ Answer in your own words; these show *what is true in this code*. If you are not
 
 ## 6. "Change it live": eight exercises
 
-Each was **made and tested on a scratch copy** (compiled with `javac --release 11`; tests run) before being written here. Work on your own copy of the project, not the submission. To rebuild and test after a change: `./run.sh test`. Edits that say "add a check" go in `test/TestRunner.java`; the suite starts at 50 checks, so an exercise that adds one ends at "51 passed". After the redesign and the `SafeFetcher` move, all eight exercises were repeated on a fresh scratch copy.
+Each was **made and tested on a scratch copy** (compiled with `javac --release 11`; tests run) before being written here. Work on your own copy of the project, not the submission. To rebuild and test after a change: `./run.sh test`. Edits that say "add a check" go in `test/TestRunner.java`; the suite starts at 53 checks, so an exercise that adds one ends at "54 passed". After the redesign and the `SafeFetcher` move, all eight exercises were repeated on a fresh scratch copy.
 
 **1. Add a field to Tutorial.** `model/Tutorial.java`, `describeMeta()`. Add one line before `return meta;`:
 
 ```java
 meta.put("beginnerFriendly", level.equals("Beginner")); // NEW
 ```
-The key now appears in every tutorial's `meta`. Check: in `polymorphicJson()` add a `check(...)` that `Json.asObject(all.get(1).toJson().get("meta")).get("beginnerFriendly")` is `true`. Result: 51 passed. *(A new **stored** field is bigger: constructor, `Resource.build`, `DevToSource.toTutorial`. The cover `image` is an example already done: `Resource.java:37`, `toJson`, `fromJson`.)*
+The key now appears in every tutorial's `meta`. Check: in `polymorphicJson()` add a `check(...)` that `Json.asObject(all.get(1).toJson().get("meta")).get("beginnerFriendly")` is `true`. Result: 54 passed. *(A new **stored** field is bigger: constructor, `Resource.build`, `DevToSource.toTutorial`. The cover `image` is an example already done: `Resource.java:37`, `toJson`, `fromJson`.)*
 
 **2. Add and throw a new exception type.** New file `exception/LibraryFullException.java` (copy `NotFoundException`, use `super("LIBRARY_FULL", message, hint, 409)`). In `LibraryService`: add `public static final int MAX_ITEMS = 500;`, `import ...LibraryFullException;`, and just before the `for (SavedResource saved : items)` duplicate loop in `add()` (`LibraryService.java:106`):
 
@@ -546,7 +546,7 @@ if (items.size() >= MAX_ITEMS) {
     throw new LibraryFullException("Your library is full (" + MAX_ITEMS + " items).", "Delete something first.");
 }
 ```
-You do **not** write any catch: `WebServer.handleApi` already catches the base class, so the browser gets a 409 envelope. That is the point of the hierarchy. Check: add 501 distinct resources in `libraryChecks` and assert the last `add` throws it. Result: 51 passed.
+You do **not** write any catch: `WebServer.handleApi` already catches the base class, so the browser gets a 409 envelope. That is the point of the hierarchy. Check: add 501 distinct resources in `libraryChecks` and assert the last `add` throws it. Result: 54 passed.
 
 **3. Add a new `ContentSource`.** New `source/ClassNotesSource.java`: `implements ContentSource`, `getName()` returns `"Class Notes"`, `search()` returns a list holding one `new Tutorial("notes-1", "CSC 151 notes: " + query, "https://example.com/csc151-notes", getName(), "Our own study notes.", "The team", null, new ArrayList<>(), 1, 3, "Beginner")`. In `App.java` after the `DocsSource` line (`:64`): `sources.add(new ClassNotesSource());` and its import. Check: start the app, open `/api/search?q=zzqxj` (a word nothing else matches); the only item is "CSC 151 notes: zzqxj" and `/api/health` now lists "Class Notes". (With a common word like `anything` the item is there but ranked 20th of 32, because real results score higher.) *(Note: `SearchService` treats every source except `DocsSource` as "online" when deciding if everything is offline.)*
 
@@ -572,7 +572,7 @@ public ApiResponse count(ApiRequest request) {
 ```
 and in `App.registerRoutes` after the library POST: `server.route("GET", "/api/library/count", libraryHandler::count);`. Check: `curl localhost:8080/api/library/count` gives `{"count":0}`; `POST` to the same path gives 405 (`dispatch` knows the path exists but not for POST).
 
-**7. Add a sixth kind of Resource (the classic polymorphism ask).** New `model/Video.java` copying `Tutorial`'s shape: `extends Resource`, one field `minutes`, `getType()` returns `"video"`, `getTypeLabel()` returns `"Video"`, `describeMeta()` puts `minutes`. Then two small edits: in the `switch` of `Resource.build` (`Resource.java:132`, the method `fromJson` calls) add `case "video": return new Video(id, title, url, source, summary, author, publishedAt, tags, score, Json.getInt(meta, "minutes", 5));`, and in `SearchService.TYPES` (`SearchService.java:40`) add `"video"`. If you forget `TYPES`, `counts.get("video")` is `null` and the `(Integer) ... + 1` in `search()` (`:143`) would throw a `NullPointerException` (a 500). Check: build a `Map` with type `video`, call `Resource.fromJson`, assert `instanceof Video` and `meta.minutes`. Result: 51 passed. (The unknown-type hint text in `build()` would not list `video`; cosmetic.)
+**7. Add a sixth kind of Resource (the classic polymorphism ask).** New `model/Video.java` copying `Tutorial`'s shape: `extends Resource`, one field `minutes`, `getType()` returns `"video"`, `getTypeLabel()` returns `"Video"`, `describeMeta()` puts `minutes`. Then two small edits: in the `switch` of `Resource.build` (`Resource.java:132`, the method `fromJson` calls) add `case "video": return new Video(id, title, url, source, summary, author, publishedAt, tags, score, Json.getInt(meta, "minutes", 5));`, and in `SearchService.TYPES` (`SearchService.java:40`) add `"video"`. If you forget `TYPES`, `counts.get("video")` is `null` and the `(Integer) ... + 1` in `search()` (`:143`) would throw a `NullPointerException` (a 500). Check: build a `Map` with type `video`, call `Resource.fromJson`, assert `instanceof Video` and `meta.minutes`. Result: 54 passed. (The unknown-type hint text in `build()` would not list `video`; cosmetic.)
 
 **8. Add a new sort option.** `SearchService.search()` allows `relevance`, `recent`, `popular`. Add `&& !sort.equals("title")` to that check (`:127`, and the hint text), and in `sortResults` (`:305`) add a branch before `popular`:
 
@@ -580,7 +580,7 @@ and in `App.registerRoutes` after the library POST: `server.route("GET", "/api/l
 } else if (sort.equals("title")) {
     results.sort((a, b) -> a.getTitle().compareToIgnoreCase(b.getTitle())); // A to Z
 ```
-Check: `sortResults(ranked, "title", ...)` in `dedupeAndRanking()` and assert order; or `curl "localhost:8080/api/search?q=java&sort=title"` returns titles A to Z. (The Search page's **Sort** control (Best match / Newest / Most popular) is built from `SORTS` in `views/search.js` (`:13`); it would need one more entry to show it. Result with the check added: 51 passed.)
+Check: `sortResults(ranked, "title", ...)` in `dedupeAndRanking()` and assert order; or `curl "localhost:8080/api/search?q=java&sort=title"` returns titles A to Z. (The Search page's **Sort** control (Best match / Newest / Most popular) is built from `SORTS` in `views/search.js` (`:13`); it would need one more entry to show it. Result with the check added: 54 passed.)
 
 *Bonus (one line):* `NewsService` static block (`NewsService.java:37`): `TOPICS.put("security", words("security vulnerability exploit breach cve malware"));` makes `/api/news?topic=security` valid (200 instead of 400). The error hint text there is hard-coded and would still not list it.
 
@@ -591,7 +591,7 @@ Check: `sortResults(ranked, "title", ...)` in `dedupeAndRanking()` and assert or
 **Commands** (JDK 11 or newer; `run.sh` compiles with `--release 11`)
 
 ```
-./run.sh test            # compile + 50 checks; look for "50 passed, 0 failed"
+./run.sh test            # compile + 53 checks; look for "53 passed, 0 failed"
 ./run.sh                 # compile + start; open http://localhost:8080 (Windows: run.bat)
 PORT=9000 ./run.sh       # another port
 javac --release 11 -d out $(find src -name '*.java') && java -cp out com.unprompted.App   # by hand
