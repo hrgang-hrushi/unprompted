@@ -90,7 +90,15 @@ public class WebServer {
         // Loopback only: other computers on the Wi-Fi can't reach this app.
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/api/", this::handleApi);
-        server.createContext("/", new StaticFileHandler(webRoot));
+        StaticFileHandler staticFiles = new StaticFileHandler(webRoot);
+        server.createContext("/", exchange -> {
+            if (!hasLocalHost(exchange)) {
+                exchange.sendResponseHeaders(403, -1);
+                exchange.close();
+                return;
+            }
+            staticFiles.handle(exchange);
+        });
         workers = Executors.newFixedThreadPool(16);
         server.setExecutor(workers);
         server.start();
@@ -120,10 +128,14 @@ public class WebServer {
         int status = 500;
         // CONCEPT: Exception Handling — try / catch (several kinds) / finally, all in one place.
         try {
-            if (!isLocalHost(exchange.getRequestHeaders().getFirst("Host"))) {
+            if (!hasLocalHost(exchange)) {
                 // Blocks "DNS rebinding": a web page on another site pretending to be localhost.
                 throw new UnpromptedException("INVALID_INPUT", "This app only answers requests made to localhost.",
                         "Open it at http://localhost:" + getPort() + " instead.", 403);
+            }
+            if (!method.equals("GET") && !method.equals("HEAD") && !isSameOrigin(exchange)) {
+                throw new UnpromptedException("INVALID_INPUT", "Cross-origin changes are blocked.",
+                        "Open the app directly in your browser.", 403);
             }
             ApiResponse response = dispatch(method, path, exchange);
             status = response.getStatus();
@@ -170,19 +182,25 @@ public class WebServer {
         throw new NotFoundException("There's no API endpoint at " + path + ".", "Check the address in docs/CONTRACT.md.");
     }
 
-    /** True when the Host header is localhost, 127.0.0.1 or [::1] (with any port). */
+    private static boolean hasLocalHost(HttpExchange exchange) {
+        java.util.List<String> hosts = exchange.getRequestHeaders().get("Host");
+        return hosts != null && hosts.size() == 1 && isLocalHost(hosts.get(0));
+    }
+
+    private static boolean isSameOrigin(HttpExchange exchange) {
+        java.util.List<String> origins = exchange.getRequestHeaders().get("Origin");
+        String host = exchange.getRequestHeaders().getFirst("Host");
+        String expected = "http://" + (host.endsWith(":80") ? host.substring(0, host.length() - 3) : host);
+        return !"cross-site".equalsIgnoreCase(exchange.getRequestHeaders().getFirst("Sec-Fetch-Site"))
+                && (origins == null || (origins.size() == 1 && expected.equalsIgnoreCase(origins.get(0))));
+    }
+
+    /** True when the Host header has a loopback authority. */
     static boolean isLocalHost(String hostHeader) {
         if (hostHeader == null) {
             return false;
         }
-        String host = hostHeader.trim().toLowerCase();
-        if (host.startsWith("[")) {
-            int close = host.indexOf(']');
-            host = close < 0 ? host : host.substring(0, close + 1);
-        } else if (host.indexOf(':') >= 0) {
-            host = host.substring(0, host.indexOf(':'));
-        }
-        return host.equals("localhost") || host.equals("127.0.0.1") || host.equals("[::1]");
+        return hostHeader.matches("(?i)(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?");
     }
 
     static Map<String, Object> errorEnvelope(String code, String message, String hint) {
