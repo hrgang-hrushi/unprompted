@@ -1,0 +1,5 @@
+# Keep GitHub's language statistics about the program itself:
+# the slide deck is a single large HTML file (screenshots are embedded in it), so it is
+# classified as documentation rather than source code.
+presentation*.html linguist-documentation
+docs/** linguist-documentation
