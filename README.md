@@ -72,21 +72,22 @@ run.bat
 
 ### Option 2 — plain Java commands (works anywhere)
 
+Run these from the project folder (the one that contains `src`, `web` and `README.md`).
+One command compiles the whole program; the second starts it.
+
 **macOS / Linux:**
 
 ```bash
-find src -name '*.java' > sources.txt
 mkdir -p out
-javac -encoding UTF-8 -d out @sources.txt
+javac -encoding UTF-8 -sourcepath src -d out src/com/unprompted/App.java
 java -cp out com.unprompted.App
 ```
 
 **Windows (Command Prompt):**
 
 ```bat
-dir /s /b src\*.java > sources.txt
 mkdir out
-javac -encoding UTF-8 -d out @sources.txt
+javac -encoding UTF-8 -sourcepath src -d out src\com\unprompted\App.java
 java -cp out com.unprompted.App
 ```
 
@@ -111,12 +112,13 @@ You should see `50 passed, 0 failed`.
 
 ## Quick tour for a first-time user
 
-1. **News** (home): headlines load automatically. Try a topic tab.
-2. **Search**: type `java arraylist` and press Enter. Notice the type tabs (Discussion, Docs, Repository…).
-3. Hover a result and use the **⋯ menu** to **Save** it or **Distill** it into a clean reading view.
-4. **Library**: your saved items; click the status word to cycle To read → Reading → Done.
-5. **Community**: click **+ Share** to post something, and upvote a post.
-6. Press `Ctrl+K` (or `⌘K`) for the command palette.
+1. **Today** (the home page) shows the top AI stories, your library and the community. Use the left menu to move around.
+2. **AI News**: headlines load automatically; try a topic chip (Models, Agents, Tools, Research, Policy).
+3. **Search**: type `java arraylist` and press Enter. Notice the type tabs (Tutorials, Docs, Discussions, Repos, News) and that each kind of result shows different facts.
+4. Click **Save** on a result to keep it, or **Distill** to open it as a clean reading view (you can also paste any web address on the **Distill** page).
+5. **Library**: your saved items. Change an item's status (To read / In progress / Done), add a note, or move it to a collection.
+6. **Community**: click **Share a find** to post something, and upvote a post.
+7. Press `Ctrl+K` (`⌘K` on Mac) for the command palette, or `?` for the keyboard shortcuts.
 
 ## Project layout
 

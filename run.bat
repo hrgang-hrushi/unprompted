@@ -15,8 +15,7 @@ rem Compile into a temporary folder first, then copy over out\ (out\ is never de
 rem so a running server keeps working and a failed compile keeps the previous build).
 set "BUILD=%TEMP%\unprompted-build-%RANDOM%%RANDOM%"
 mkdir "%BUILD%"
-dir /s /b src\*.java > "%BUILD%\sources.txt"
-javac --release 11 -encoding UTF-8 -Xlint:all -d "%BUILD%\classes" @"%BUILD%\sources.txt"
+javac --release 11 -encoding UTF-8 -Xlint:all -sourcepath src -d "%BUILD%\classes" src\com\unprompted\App.java
 if errorlevel 1 (
   rmdir /s /q "%BUILD%"
   exit /b 1
