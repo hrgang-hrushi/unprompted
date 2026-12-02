@@ -3,32 +3,25 @@ package com.unprompted.web;
 import com.unprompted.exception.UnpromptedException;
 import com.unprompted.model.User;
 import com.unprompted.service.CommunityService;
-import com.unprompted.service.LibraryService;
 import com.unprompted.service.UserService;
+import com.unprompted.service.VisitorState;
 import com.unprompted.util.Json;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** {@code GET /api/me} and {@code PUT /api/me}: the profile plus a few stats. */
+/** {@code GET /api/me} and {@code PUT /api/me}: the visitor's profile plus a few stats. */
 public class ProfileHandler {
 
-    private final UserService users;
-    private final LibraryService library;
-    private final CommunityService community;
-
-    public ProfileHandler(UserService users, LibraryService library, CommunityService community) {
-        this.users = users;
-        this.library = library;
-        this.community = community;
-    }
-
     public ApiResponse get(ApiRequest request) {
-        return ApiResponse.ok(profileJson(users.getUser()));
+        return ApiResponse.ok(profileJson(request.visitor()));
     }
 
     public ApiResponse update(ApiRequest request) throws UnpromptedException, IOException {
+        VisitorState visitor = request.writableVisitor();
+        UserService users = visitor.users();
+        CommunityService community = visitor.community();
         Map<String, Object> body = request.jsonBody();
         String oldHandle = users.getUser().getHandle();
         // Check the handle isn't someone else's before changing anything.
@@ -45,15 +38,16 @@ public class ProfileHandler {
             users.update(undo);
             throw ex;
         }
-        return ApiResponse.ok(profileJson(updated));
+        return ApiResponse.ok(profileJson(visitor));
     }
 
-    private Map<String, Object> profileJson(User user) {
+    private Map<String, Object> profileJson(VisitorState visitor) {
+        User user = visitor.users().getUser();
         Map<String, Object> json = user.toJson(); // name, handle, initials, joinedAt
         Map<String, Object> stats = new LinkedHashMap<>();
-        stats.put("saved", library.count());
-        stats.put("posts", community.countPostsBy(user.getHandle()));
-        stats.put("votesReceived", community.votesReceivedBy(user.getHandle()));
+        stats.put("saved", visitor.library().count());
+        stats.put("posts", visitor.community().countPostsBy(user.getHandle()));
+        stats.put("votesReceived", visitor.community().votesReceivedBy(user.getHandle()));
         json.put("stats", stats);
         return json;
     }

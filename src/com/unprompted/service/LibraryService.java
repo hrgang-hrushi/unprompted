@@ -28,12 +28,18 @@ public class LibraryService {
     private static final String[] STATUSES = {"to-read", "in-progress", "done"};
 
     private final JsonStore store;
+    private int maxItems = Integer.MAX_VALUE; // the public demo lowers this (see setMaxItems)
 
     // CONCEPT: Collections — the whole library is an ArrayList of SavedResource objects, newest first.
     private final ArrayList<SavedResource> items = new ArrayList<>();
 
     public LibraryService(JsonStore store) {
         this.store = store;
+    }
+
+    /** Limits how many items can be saved (the public demo allows 200 per visitor). */
+    public synchronized void setMaxItems(int maxItems) {
+        this.maxItems = maxItems;
     }
 
     /** Reads data/library.json (if there is one). Broken entries are skipped with a log line. */
@@ -109,6 +115,10 @@ public class LibraryService {
                 throw new DuplicateResourceException("\"" + saved.getResource().getTitle() + "\" is already in your library.",
                         "It's in your \"" + saved.getCollection() + "\" collection.");
             }
+        }
+        if (items.size() >= maxItems) {
+            throw new InvalidInputException("Your library is full (" + maxItems + " items).",
+                    "Delete something you've finished with before saving more.");
         }
         SavedResource saved = new SavedResource(newId(), resource, savedAt, collection, note, status);
         // Keep the list newest-first: a restored item goes back to its old place, not the top.

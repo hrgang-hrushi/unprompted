@@ -8,9 +8,14 @@ export { ApiError };
 
 let mode = "real"; // "real" | "mock"
 let mock = null;
+let local = null;        // local-backend.js, loaded only when the server says it is the public demo
+let publicMode = false;  // true: the visitor's library, profile and posts live in this browser
+let seedPosts = null;    // promise of the shared seed community posts (fetched once from the server)
 const listeners = new Set();
 
 export const getMode = () => mode;
+/** True on the public demo: the page keeps the visitor's own data in this browser (see local-backend.js). */
+export const isPublicMode = () => mode === "real" && publicMode;
 export const onModeChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 async function loadMock() {
@@ -44,6 +49,10 @@ export async function init() {
     const data = await res.json();
     if (!res.ok || !data || data.ok !== true) throw new Error("unhealthy");
     mode = "real";
+    if (data.publicMode === true) {
+      local = await import("./local-backend.js");
+      publicMode = true;
+    }
     return data;
   } catch {
     await useMock("unreachable");
@@ -79,6 +88,22 @@ async function send(method, path, body) {
     if (data && "__status" in data) { const { __status, ...rest } = data; return rest; }
     return data;
   }
+  if (publicMode && local.handles(method, path)) {
+    return local.handle(method, path, body, { getSeed });
+  }
+  return network(method, path, body, headers);
+}
+
+/** The shared seed posts: the real server's list, fetched once (they are read-only for everyone). */
+function getSeed() {
+  if (!seedPosts) {
+    seedPosts = network("GET", "/api/community?sort=new", undefined, { Accept: "application/json" }).then((d) => d.posts || []);
+    seedPosts.catch(() => { seedPosts = null; }); // a failure is not cached: the next call tries again
+  }
+  return seedPosts;
+}
+
+async function network(method, path, body, headers) {
   let res;
   try {
     res = await fetch(path, {

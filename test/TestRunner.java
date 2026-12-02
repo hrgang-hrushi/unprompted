@@ -11,6 +11,7 @@ import com.unprompted.model.Tutorial;
 import com.unprompted.model.User;
 import com.unprompted.service.CommunityService;
 import com.unprompted.service.DistillService;
+import com.unprompted.service.HealthService;
 import com.unprompted.service.LibraryService;
 import com.unprompted.service.PageMetaService;
 import com.unprompted.service.SearchService;
@@ -19,9 +20,22 @@ import com.unprompted.source.DevToSource;
 import com.unprompted.util.Json;
 import com.unprompted.util.JsonStore;
 import com.unprompted.util.Text;
+import com.unprompted.service.SessionStore;
+import com.unprompted.service.VisitorState;
+import com.unprompted.util.SafeFetcher;
 import com.unprompted.web.ApiResponse;
+import com.unprompted.web.CommunityHandler;
+import com.unprompted.web.DistillHandler;
+import com.unprompted.web.HealthHandler;
+import com.unprompted.web.LibraryHandler;
+import com.unprompted.web.ProfileHandler;
+import com.unprompted.web.PublicGuard;
+import com.unprompted.web.RateLimiter;
+import com.unprompted.web.SecurityHeaders;
 import com.unprompted.web.WebServer;
 
+import java.net.CookieManager;
+import java.net.CookiePolicy;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,6 +48,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * A tiny test runner (no JUnit needed). Run it with {@code ./run.sh test}.
@@ -56,6 +71,8 @@ public class TestRunner {
         userValidation();
         textHelpers();
         serverChecks();
+        publicModeChecks();
+        ssrfChecks();
         pageMetaChecks();
 
         System.out.println();
@@ -486,6 +503,343 @@ public class TestRunner {
             server.stop();
             deleteFolder(empty);
         }
+    }
+
+    // ------------------------------------------------------------------ public demo (PUBLIC_MODE)
+
+    private static Map<String, Object> libraryBody(int n) throws InvalidInputException {
+        Map<String, Object> resource = sampleResources().get(1).toJson();
+        resource.put("url", "https://example.com/article-" + n);
+        resource.put("id", "demo-" + n);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("resource", resource);
+        return body;
+    }
+
+    private static Map<String, Object> postBody(String title) {
+        Map<String, Object> post = new LinkedHashMap<>();
+        post.put("kind", "discovery");
+        post.put("title", title);
+        post.put("body", "A post written for the public demo tests.");
+        post.put("tags", List.of("demo"));
+        return post;
+    }
+
+    /** Starts a WebServer wired like App does, either in public mode (guard + per-visitor sessions) or local mode. */
+    private static WebServer demoServer(Path web, Path seed, boolean publicMode, Path dataDir) throws Exception {
+        JsonStore store = publicMode ? JsonStore.inMemory(seed) : new JsonStore(dataDir, seed);
+        SessionStore sessions = publicMode ? SessionStore.publicDemo(store) : SessionStore.local(new VisitorState(store));
+        WebServer server = new WebServer(web);
+        server.setSessionStore(sessions);
+        if (publicMode) {
+            server.setPublicGuard(new PublicGuard(sessions, web, () -> 0L)); // a frozen clock: no tokens drip back during the test, so counts are exact
+        }
+        LibraryHandler library = new LibraryHandler();
+        CommunityHandler community = new CommunityHandler();
+        ProfileHandler profile = new ProfileHandler();
+        DistillHandler distill = new DistillHandler(new DistillService(), publicMode ? 4 : 0);
+        server.route("GET", "/api/health", new HealthHandler(new HealthService(), publicMode)::get);
+        server.route("POST", "/api/echo", request -> ApiResponse.ok(request.jsonBody()));
+        server.route("POST", "/api/distill", distill::distill);
+        server.route("GET", "/api/library", library::list);
+        server.route("POST", "/api/library", library::add);
+        server.route("GET", "/api/community", community::list);
+        server.route("POST", "/api/community", community::create);
+        server.route("GET", "/api/me", profile::get);
+        server.start(0);
+        return server;
+    }
+
+    private static HttpClient cookieClient() {
+        return HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY)
+                .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
+    }
+
+    private static HttpResponse<String> call(HttpClient client, String method, String url, String body, String... headers)
+            throws Exception {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url));
+        boolean ownContentType = false;
+        for (int i = 0; i + 1 < headers.length; i += 2) {
+            builder.header(headers[i], headers[i + 1]);
+            ownContentType |= headers[i].equalsIgnoreCase("Content-Type");
+        }
+        if (body != null && !ownContentType) {
+            builder.header("Content-Type", "application/json");
+        }
+        builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static int listSize(HttpResponse<String> response, String field) {
+        return Json.asList(Json.asObject(Json.parse(response.body())).get(field)).size();
+    }
+
+    private static void publicModeChecks() throws Exception {
+        Path temp = Files.createTempDirectory("unprompted-public");
+        Path web = Files.createDirectories(temp.resolve("web"));
+        Path seed = Files.createDirectories(temp.resolve("seed"));
+        String inline = "(function(){ /* theme */ })();";
+        Files.writeString(web.resolve("index.html"),
+                "<html><head><script>" + inline + "</script><script type=\"module\" src=\"a.js\"></script></head></html>");
+        Files.writeString(seed.resolve("community.json"), Files.readString(Path.of("seed/community.json")));
+        int seedPosts = Json.asList(Json.parse(Files.readString(seed.resolve("community.json")))).size();
+        WebServer server = demoServer(web, seed, true, null);
+        try {
+            String base = "http://127.0.0.1:" + server.getPort();
+            HttpClient alice = cookieClient();
+            HttpClient bob = cookieClient();
+
+            // --- cookie + security headers
+            HttpResponse<String> first = call(alice, "GET", base + "/api/library", null);
+            String setCookie = first.headers().firstValue("Set-Cookie").orElse("");
+            check("Public: the first request gets up_sid (HttpOnly, SameSite=Lax, Max-Age 30 days, no Secure over http)",
+                    setCookie.startsWith("up_sid=") && setCookie.contains("HttpOnly") && setCookie.contains("SameSite=Lax")
+                            && setCookie.contains("Max-Age=2592000") && !setCookie.contains("Secure"));
+            HttpResponse<String> secure = call(cookieClient(), "GET", base + "/api/library", null, "X-Forwarded-Proto", "https");
+            check("Public: the cookie is Secure when X-Forwarded-Proto is https",
+                    secure.headers().firstValue("Set-Cookie").orElse("").contains("; Secure"));
+            String hash = SecurityHeaders.sha256Base64(inline);
+            String csp = first.headers().firstValue("Content-Security-Policy").orElse("");
+            check("Public: security headers on API answers; CSP allows the inline script only by its sha256 hash",
+                    "nosniff".equals(first.headers().firstValue("X-Content-Type-Options").orElse(""))
+                            && "DENY".equals(first.headers().firstValue("X-Frame-Options").orElse(""))
+                            && first.headers().firstValue("Referrer-Policy").isPresent()
+                            && first.headers().firstValue("Permissions-Policy").orElse("").contains("camera=()")
+                            && csp.contains("'sha256-" + hash + "'") && !csp.contains("script-src 'self' 'unsafe-inline'")
+                            && csp.contains("connect-src 'self'") && csp.contains("font-src 'self'") && csp.contains("img-src 'self' https: data:"));
+            HttpResponse<String> health = call(cookieClient(), "GET", base + "/api/health", null);
+            check("Public: /api/health is cheap and cookie-free",
+                    health.statusCode() == 200 && health.headers().firstValue("Set-Cookie").isEmpty());
+            check("Public: /api/health says \"publicMode\": true, so the page keeps visitor data in the browser",
+                    Boolean.TRUE.equals(Json.asObject(Json.parse(health.body())).get("publicMode")));
+
+            // --- session isolation
+            HttpResponse<String> saved = call(alice, "POST", base + "/api/library", Json.write(libraryBody(1)));
+            call(alice, "POST", base + "/api/community", Json.write(postBody("Alice's private post")));
+            call(alice, "PUT", base + "/api/me", "{}"); // no such route: 405, must not crash anything
+            check("Public: Alice saves an item", saved.statusCode() == 201);
+            check("Public: Alice sees her item and her post (seed posts + 1)",
+                    listSize(call(alice, "GET", base + "/api/library", null), "items") == 1
+                            && listSize(call(alice, "GET", base + "/api/community", null), "posts") == seedPosts + 1);
+            check("Public: Bob (another cookie jar) sees no library items and only the seed posts",
+                    listSize(call(bob, "GET", base + "/api/library", null), "items") == 0
+                            && listSize(call(bob, "GET", base + "/api/community", null), "posts") == seedPosts);
+            call(bob, "POST", base + "/api/library", Json.write(libraryBody(1)));
+            check("Public: Bob can save the very same URL (no duplicate clash with Alice)",
+                    listSize(call(bob, "GET", base + "/api/library", null), "items") == 1);
+            HttpClient noCookie = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
+            check("Public: a request with no cookie (or a forged one) sees an empty library",
+                    listSize(call(noCookie, "GET", base + "/api/library", null), "items") == 0
+                            && listSize(call(noCookie, "GET", base + "/api/library", null,
+                            "Cookie", "up_sid=" + "0".repeat(32) + ".AAAAAAAAAAAAAAAAAAAAAA"), "items") == 0);
+
+            // --- Origin check
+            String lib = Json.write(libraryBody(2));
+            HttpResponse<String> evil = call(alice, "POST", base + "/api/library", lib, "Origin", "https://evil.example");
+            Map<String, Object> evilError = Json.asObject(Json.asObject(Json.parse(evil.body())).get("error"));
+            check("Public: a write with a foreign Origin header is refused with 403 FORBIDDEN",
+                    evil.statusCode() == 403 && "FORBIDDEN".equals(evilError.get("code")));
+            check("Public: a write whose Origin matches the Host is accepted",
+                    call(alice, "POST", base + "/api/library", lib, "Origin", base).statusCode() == 201);
+            check("Public: Origin is compared with X-Forwarded-Host/Proto (as set by the Worker)",
+                    call(alice, "POST", base + "/api/library", Json.write(libraryBody(3)), "Origin", "https://demo.example",
+                            "X-Forwarded-Host", "demo.example", "X-Forwarded-Proto", "https").statusCode() == 201
+                            && call(alice, "POST", base + "/api/library", Json.write(libraryBody(4)), "Origin", "http://demo.example",
+                            "X-Forwarded-Host", "demo.example", "X-Forwarded-Proto", "https").statusCode() == 403);
+            check("Public: a foreign Referer (no Origin) is refused too; a GET with a foreign Origin is fine",
+                    call(alice, "POST", base + "/api/library", Json.write(libraryBody(5)), "Referer", "https://evil.example/page").statusCode() == 403
+                            && call(alice, "GET", base + "/api/library", null, "Origin", "https://evil.example").statusCode() == 200);
+            check("Public: the Content-Type must still be JSON",
+                    call(alice, "POST", base + "/api/echo", "{}", "Content-Type", "text/plain").statusCode() == 415);
+
+            // --- rate limits over HTTP (each test uses its own client IP via X-Client-IP)
+            int tooMany = 0;
+            HttpResponse<String> limited = null;
+            for (int i = 1; i <= 7; i++) {
+                HttpResponse<String> r = call(bob, "POST", base + "/api/distill", "{\"url\":\"ftp://x\"}", "X-Client-IP", "203.0.113.7");
+                if (r.statusCode() == 429) {
+                    tooMany++;
+                    limited = r;
+                }
+            }
+            check("Public: the 7th /api/distill in a minute is 429 RATE_LIMITED with Retry-After and the error envelope",
+                    tooMany == 1 && limited != null && limited.headers().firstValue("Retry-After").isPresent()
+                            && "RATE_LIMITED".equals(Json.asObject(Json.asObject(Json.parse(limited.body())).get("error")).get("code"))
+                            && !Json.asObject(Json.asObject(Json.parse(limited.body())).get("error")).get("hint").toString().isEmpty());
+            check("Public: another IP is not affected by that limit",
+                    call(bob, "POST", base + "/api/distill", "{\"url\":\"ftp://x\"}", "X-Client-IP", "203.0.113.8").statusCode() == 400);
+            int blocked = 0;
+            int firstBlocked = -1;
+            for (int i = 0; i < 135; i++) {
+                if (call(bob, "GET", base + "/api/library", null, "X-Client-IP", "198.51.100.9").statusCode() == 429) {
+                    blocked++;
+                    firstBlocked = firstBlocked < 0 ? i : firstBlocked;
+                }
+            }
+            check("Public: 120 API requests per minute per IP, then 429 (the 121st is the first refused)",
+                    firstBlocked == 120 && blocked == 15);
+            int healthBlocked = 0;
+            for (int i = 0; i < 130; i++) {
+                if (call(bob, "GET", base + "/api/health", null, "X-Client-IP", "198.51.100.9").statusCode() == 429) {
+                    healthBlocked++;
+                }
+            }
+            check("Public: /api/health is never rate limited, even for an IP that is blocked elsewhere", healthBlocked == 0);
+            int writeBlocked = 0;
+            for (int i = 0; i < 12; i++) {
+                if (call(bob, "POST", base + "/api/echo", "{}", "X-Client-IP", "192.0.2.50").statusCode() == 429) {
+                    writeBlocked++;
+                }
+            }
+            check("Public: 10 writes per minute per IP (2 of 12 are refused)", writeBlocked == 2);
+        } finally {
+            server.stop();
+        }
+
+        // --- the same code with the flag OFF behaves like before
+        Path data = temp.resolve("data");
+        WebServer local = demoServer(web, seed, false, data);
+        try {
+            String base = "http://127.0.0.1:" + local.getPort();
+            HttpClient one = cookieClient();
+            HttpClient two = cookieClient();
+            HttpResponse<String> r = call(one, "POST", base + "/api/library", Json.write(libraryBody(1)), "Origin", "https://evil.example");
+            HttpResponse<String> localHealth = call(one, "GET", base + "/api/health", null);
+            check("Local mode (flag off): /api/health has no publicMode field",
+                    localHealth.statusCode() == 200 && !Json.asObject(Json.parse(localHealth.body())).containsKey("publicMode"));
+            check("Local mode (flag off): no cookie, no security headers, no Origin check, one shared library, saved in data/",
+                    r.statusCode() == 201 && r.headers().firstValue("Set-Cookie").isEmpty()
+                            && r.headers().firstValue("Content-Security-Policy").isEmpty()
+                            && listSize(call(two, "GET", base + "/api/library", null), "items") == 1
+                            && Files.exists(data.resolve("library.json")));
+            int ok = 0;
+            for (int i = 0; i < 20; i++) {
+                if (call(one, "POST", base + "/api/distill", "{\"url\":\"ftp://x\"}").statusCode() == 400) {
+                    ok++;
+                }
+            }
+            check("Local mode (flag off): no rate limit", ok == 20);
+        } finally {
+            local.stop();
+        }
+
+        // --- SessionStore: LRU, idle time, caps, memory only
+        AtomicLong now = new AtomicLong(1_000_000);
+        JsonStore memory = JsonStore.inMemory(seed);
+        SessionStore store = SessionStore.publicDemo(memory, 3, 10_000, now::get);
+        String[] ids = {"a", "b", "c", "d"};
+        for (int i = 0; i < 3; i++) {
+            store.getOrCreate(ids[i]).library().add(libraryBody(i));
+            now.addAndGet(10);
+        }
+        store.peek("a"); // "a" is used again, so "b" is now the least recently used
+        store.getOrCreate("d");
+        check("SessionStore LRU: at most 3 visitors; the least recently used one (b) is evicted, a stays",
+                store.visitorCount() == 3 && store.peek("b").library().count() == 0 && store.peek("a").library().count() == 1);
+        now.addAndGet(20_000);
+        check("SessionStore: a visitor idle longer than the TTL is forgotten (empty library again)",
+                store.peek("a").library().count() == 0);
+        store.getOrCreate("e");
+        check("SessionStore: expired visitors are dropped when new ones arrive", store.visitorCount() <= 1);
+
+        VisitorState visitor = VisitorState.forPublicDemo(memory);
+        for (int i = 0; i < VisitorState.MAX_LIBRARY_ITEMS; i++) {
+            visitor.library().add(libraryBody(i));
+        }
+        boolean libraryFull = false;
+        try {
+            visitor.library().add(libraryBody(100000));
+        } catch (InvalidInputException ex) {
+            libraryFull = ex.getMessage().contains("full");
+        }
+        check("Caps: the 201st library item is refused (limit " + VisitorState.MAX_LIBRARY_ITEMS + ")",
+                libraryFull && visitor.library().count() == VisitorState.MAX_LIBRARY_ITEMS);
+        for (int i = 0; i < VisitorState.MAX_POSTS; i++) {
+            visitor.community().create(postBody("Post number " + i));
+        }
+        boolean postsFull = false;
+        try {
+            visitor.community().create(postBody("One post too many"));
+        } catch (InvalidInputException ex) {
+            postsFull = ex.getMessage().contains("limit");
+        }
+        check("Caps: the 21st community post is refused (limit " + VisitorState.MAX_POSTS + ")", postsFull);
+
+        String cookie = store.newCookieValue();
+        String id = store.idFromCookieValue(cookie);
+        check("Cookie values are 128-bit ids signed by the server; a tampered value is rejected",
+                id != null && id.length() == 32 && store.idFromCookieValue(cookie.replace('.', 'x')) == null
+                        && store.idFromCookieValue("0".repeat(32) + "." + cookie.substring(33)) == null
+                        && store.idFromCookieValue(null) == null && !cookie.equals(store.newCookieValue()));
+
+        check("In-memory store: nothing was written next to seed/ (still only community.json)",
+                memory.isInMemory() && Files.list(seed).count() == 1);
+
+        // --- the token bucket
+        AtomicLong clock = new AtomicLong(0);
+        RateLimiter limiter = new RateLimiter(3, 2, clock::get); // 3 per minute, remembers at most 2 keys
+        boolean burst = limiter.tryAcquire("x") == 0 && limiter.tryAcquire("x") == 0 && limiter.tryAcquire("x") == 0;
+        int wait = limiter.tryAcquire("x");
+        check("RateLimiter: a burst of 3 passes, the 4th is refused and says when to retry (20 s)", burst && wait == 20);
+        clock.addAndGet(19_000);
+        boolean stillBlocked = limiter.tryAcquire("x") > 0;
+        clock.addAndGet(1_500);
+        boolean refilled = limiter.tryAcquire("x") == 0 && limiter.tryAcquire("x") > 0;
+        check("RateLimiter: one token drips back every 20 seconds", stillBlocked && refilled);
+        clock.addAndGet(10 * 60_000);
+        check("RateLimiter: the bucket never holds more than its capacity",
+                limiter.tryAcquire("x") == 0 && limiter.tryAcquire("x") == 0 && limiter.tryAcquire("x") == 0 && limiter.tryAcquire("x") > 0);
+        limiter.tryAcquire("y");
+        limiter.tryAcquire("z");
+        check("RateLimiter: the table of buckets is bounded (max 2 keys)", limiter.size() == 2);
+
+        deleteFolder(temp);
+    }
+
+    // ------------------------------------------------------------------ SSRF protections
+
+    private static void ssrfChecks() {
+        String[] blocked = {"169.254.169.254", "169.254.0.1", "100.64.0.1", "100.100.100.200", "100.127.255.255", "127.0.0.1",
+                "10.0.0.5", "172.16.0.1", "192.168.1.1", "0.0.0.0", "::1", "fd00:ec2::254", "fe80::1", "fc00::1",
+                "::ffff:169.254.169.254", "64:ff9b::a9fe:a9fe", "2002:a9fe:a9fe::1", "::127.0.0.1"};
+        int refused = 0;
+        StringBuilder missed = new StringBuilder();
+        for (String text : blocked) {
+            try {
+                if (SafeFetcher.isPrivateAddress(InetAddress.getByName(text))) {
+                    refused++;
+                } else {
+                    missed.append(text).append(' ');
+                }
+            } catch (Exception ex) {
+                missed.append(text).append("(error) ");
+            }
+        }
+        check("SSRF: loopback, private, cloud-metadata (169.254.169.254), CGNAT (100.64/10) and IPv6 equivalents are blocked"
+                + (missed.length() > 0 ? " [missed: " + missed + "]" : ""), refused == blocked.length);
+        boolean publicOk = true;
+        try {
+            for (String text : new String[] {"8.8.8.8", "93.184.216.34", "2606:4700:4700::1111", "100.63.255.255", "100.128.0.1"}) {
+                publicOk &= !SafeFetcher.isPrivateAddress(InetAddress.getByName(text));
+            }
+            // Teredo address whose embedded client is 10.0.0.1 (bits flipped: f5ff:fffe)
+            publicOk &= SafeFetcher.isPrivateAddress(InetAddress.getByName("2001:0:4136:e378:8000:63bf:f5ff:fffe"));
+        } catch (Exception ex) {
+            publicOk = false;
+        }
+        check("SSRF: public addresses stay allowed; a Teredo address hiding 10.0.0.1 is blocked", publicOk);
+        int urlsRefused = 0;
+        String[] urls = {"http://169.254.169.254/latest/meta-data/", "http://metadata.google.internal/computeMetadata/v1/",
+                "http://[fd00:ec2::254]/latest/meta-data/", "http://100.100.100.200/latest/meta-data/",
+                "http://2852039166/", "http://0xa9fea9fe/", "http://localhost:8080/api/me", "http://[::1]:8080/", "file:///etc/passwd"};
+        for (String url : urls) {
+            try {
+                SafeFetcher.checkUrl(url);
+            } catch (InvalidInputException ex) {
+                urlsRefused++;
+            }
+        }
+        check("SSRF: checkUrl refuses metadata endpoints, decimal/hex IP spellings, localhost and file:", urlsRefused == urls.length);
     }
 
     // ------------------------------------------------------------------ text

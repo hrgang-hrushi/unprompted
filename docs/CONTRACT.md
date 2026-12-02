@@ -104,6 +104,10 @@ All responses are JSON (`application/json; charset=utf-8`). Times are ISO-8601 U
 Codes: `INVALID_INPUT` 400, `NOT_FOUND` 404, `DUPLICATE` 409, `EXTRACTION_FAILED` 422,
 `SOURCE_UNAVAILABLE` 502, `INTERNAL` 500.
 
+Public demo only (`PUBLIC_MODE=true`, see "Public demo mode" below): `RATE_LIMITED` 429 (with a
+`Retry-After` header, in seconds) and `FORBIDDEN` 403. The hosting platform can also answer
+`STARTING` 503 (with `Retry-After`) while the container wakes up.
+
 ### Resource object (shared shape)
 ```json
 {
@@ -140,7 +144,9 @@ usually has more images. Any failure just leaves `image: null`. Seed/offline ite
 
 ### Endpoints
 - `GET /api/health` → `{ "ok": true, "version": "1.0.0", "sources": [{ "name": "GitHub", "status": "up" }] }`
-  (status: up | down | unknown; based on last call).
+  (status: up | down | unknown; based on last call). In public mode the object also has `"publicMode": true`
+  (the field is absent otherwise); the page then keeps the visitor's library, profile and posts in the browser
+  (see "Public demo mode" below).
 - `GET /api/news?topic=all|models|agents|tools|research|policy&limit=30`
   → `{ "items": [Resource], "fetchedAt": "...", "offline": false, "warnings": [] }`
 - `GET /api/search?q=...&type=all|news|tutorial|documentation|discussion|repository&sort=relevance|recent|popular`
@@ -191,3 +197,38 @@ Single-page app with hash routes:
 Global: ⌘K / Ctrl+K command palette, keyboard shortcuts (`/` focus search, `g n` news, etc.),
 toasts, skeleton loaders, empty states, friendly error states that show `error.message` + `hint`,
 light & dark themes, fully responsive down to 360px, visible focus rings, reduced-motion support.
+
+## Public demo mode (`PUBLIC_MODE=true`)
+
+Only used by the public demo deployment (see `DEPLOY.md`). Without this environment variable the app
+behaves exactly as described above: one local user, data saved in `data/`, reachable from localhost only.
+Every endpoint, request and response shape above stays the same; what changes around them:
+
+- **Per-visitor data.** The first request to `/` or `/api/*` (except `/api/health`) sets the cookie `up_sid`
+  (random 128-bit id plus a signature; `HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000`, and `Secure` when
+  `X-Forwarded-Proto: https`). The profile, library, votes and community posts a visitor creates belong to that
+  cookie only, live in memory only (nothing is written to disk) and are lost when the server restarts.
+  Limits: 500 visitors at once (least recently used is dropped), 24 hours idle, 200 library items and
+  20 community posts per visitor (more is `400 INVALID_INPUT`). The seed community posts are shown to everybody;
+  posts written by other visitors are never shown.
+- **Browser-held state (UI).** When `GET /api/health` says `"publicMode": true`, the page does not send
+  `/api/library*`, `/api/me`, `POST /api/community` or `POST /api/community/{id}/vote` to the server at all. A script
+  (`web/assets/js/local-backend.js`) answers them from `localStorage` (key `unprompted.demo.v1`, same request and
+  response shapes, same error codes) so the data does not depend on which server instance answers; `GET /api/community`
+  is fetched once for the shared seed posts and merged with the visitor's own posts and votes. The per-visitor server
+  state above (cookie `up_sid`) stays implemented for single-instance hosts but the page no longer uses it. Rate limits
+  are per server instance, so on a host that runs several instances a determined visitor can exceed them.
+- **Rate limits, per client IP** (`X-Client-IP` set by the Worker, else the socket address), as token buckets:
+  120 requests/min for `/api/*` overall, 20/min for `GET /api/search`, 6/min for `POST /api/distill`, 10/min for
+  all non-GET requests. At most 4 Distill downloads run at once. When a limit is hit:
+  `429` with `Retry-After: <seconds>` and `{ "error": { "code": "RATE_LIMITED", "message": "...", "hint": "Wait N seconds and try again." } }`.
+  `GET /api/health` is never limited and never sets a cookie.
+- **Origin check.** A non-GET request whose `Origin` (or, without it, `Referer`) is not the site's own origin
+  (`X-Forwarded-Proto` + `X-Forwarded-Host`, else `Host`), or whose `Sec-Fetch-Site` is `cross-site`/`same-site`,
+  is refused with `403 FORBIDDEN`. Requests without these headers (curl, tests) are accepted.
+  The localhost-only `Host` allowlist is not applied (the container is only reachable through the Worker).
+- **Security headers** on every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+  and a `Content-Security-Policy` (own scripts/styles/fonts/connections only, `https:` and `data:` images, the one inline
+  script in `index.html` allowed by its SHA-256 hash).
+- **Environment:** `PUBLIC_MODE` (`true`/`1`), `PORT`, and `BIND_ADDRESS` (default: loopback; `0.0.0.0` in public mode).
