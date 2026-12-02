@@ -26,6 +26,7 @@ public final class Http {
 
     public static final String USER_AGENT = "Unprompted-StudentProject/1.0";
     public static final Duration TIMEOUT = Duration.ofSeconds(6);
+    private static final int MAX_JSON_BYTES = 8 * 1024 * 1024;
 
     // One shared client: it is thread-safe and reuses connections.
     private static final HttpClient CLIENT = HttpClient.newBuilder()
@@ -63,8 +64,10 @@ public final class Http {
         // re-thrown as ONE friendly, high-level exception the rest of the app understands.
         try {
             HttpResponse<InputStream> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            String body = readBody(response);
             int status = response.statusCode();
+            if (status < 200 || status >= 300) {
+                response.body().close();
+            }
             if (status == 403 || status == 429) {
                 throw new SourceUnavailableException(sourceName + " is limiting how often we can ask right now.",
                         "Results from other sources are still shown. Try again in a few minutes.");
@@ -73,7 +76,7 @@ public final class Http {
                 throw new SourceUnavailableException(sourceName + " answered with an error (HTTP " + status + ").",
                         "Results from other sources are still shown. Try again in a minute.");
             }
-            return Json.parse(body);
+            return Json.parse(readBody(response));
         } catch (HttpTimeoutException ex) {
             throw new SourceUnavailableException(sourceName + " took too long to answer.",
                     "Results from other sources are still shown. Try again in a minute.", ex);
@@ -90,7 +93,7 @@ public final class Http {
         }
     }
 
-    /** Reads the whole response body, un-gzipping it first when the server compressed it. */
+    /** Limits the decoded response size, including when the server compressed it. */
     private static String readBody(HttpResponse<InputStream> response) throws IOException {
         String encoding = response.headers().firstValue("Content-Encoding").orElse("");
         // CONCEPT: Exception Handling — try-with-resources closes the stream even if reading fails.
@@ -100,6 +103,9 @@ public final class Http {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = in.read(buffer)) != -1) {
+                if (read > MAX_JSON_BYTES - out.size()) {
+                    throw new IllegalArgumentException("Upstream JSON exceeds the size limit");
+                }
                 out.write(buffer, 0, read);
             }
             return out.toString(StandardCharsets.UTF_8);
