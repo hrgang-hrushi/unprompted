@@ -478,6 +478,23 @@ public class TestRunner {
                     .POST(HttpRequest.BodyPublishers.ofString("{\"a\":1}")).build(), HttpResponse.BodyHandlers.ofString());
             check("Server: the same body sent as application/json is accepted", asJson.statusCode() == 200
                     && asJson.body().equals("{\"a\":1}"));
+            HttpResponse<String> wrongMediaType = client.send(HttpRequest.newBuilder(uri)
+                    .header("Content-Type", "application/json-other")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"a\":1}")).build(), HttpResponse.BodyHandlers.ofString());
+            check("Server: a lookalike JSON media type is rejected", wrongMediaType.statusCode() == 415);
+
+            HttpResponse<String> crossOrigin = client.send(HttpRequest.newBuilder(uri)
+                    .header("Origin", "https://example.com")
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"a\":1}")).build(), HttpResponse.BodyHandlers.ofString());
+            check("Server: a foreign origin cannot POST", crossOrigin.statusCode() == 403);
+
+            HttpResponse<String> sameOrigin = client.send(HttpRequest.newBuilder(uri)
+                    .header("Origin", "http://" + uri.getAuthority())
+                    .header("Content-Type", "Application/JSON; charset=utf-8")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"a\":1}")).build(), HttpResponse.BodyHandlers.ofString());
+            check("Server: a same-origin JSON POST is accepted", sameOrigin.statusCode() == 200);
+
             HttpResponse<String> deep = client.send(HttpRequest.newBuilder(uri)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString("[".repeat(20000))).build(), HttpResponse.BodyHandlers.ofString());
