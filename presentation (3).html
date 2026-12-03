@@ -142,9 +142,9 @@ finally { deleteFolder(temp); }</pre>
 <section class="slide">
   <h2>How we built it, tested it, and used AI</h2>
   <div class="grid c3">
-    <div class="card light"><h3>Process and AI</h3><ul><li>We planned the features and concepts</li><li>Claude helped with implementation, testing, and review</li></ul></div>
+    <div class="card light"><h3>Process and AI</h3><ul><li>We set the idea, the features and the design direction</li><li>AI wrote most of the code: Claude Code, with several AI agents working in parallel</li><li>A second AI, Codex, reviewed the code for security</li><li>We tested and reviewed the AI’s work and fixed what it got wrong, such as a server that let any website read saved data</li></ul></div>
     <div class="card light"><h3>Testing</h3><ul><li>53 automated tests: <b>53 passed, 0 failed</b></li><li>Cover JSON parsing, search ranking, Distill, the URL safety guard, library, server</li><li>Run with <code>./run.sh test</code></li></ul></div>
-    <div class="card light"><h3>Who did what</h3><ul><li><b>Khadijah Adegbite:</b> Presentation lead. Built and organized the slides and reviewed the whole project for quality</li><li><b>Hrushikesh Gangala:</b> Lead developer. Built the project’s code</li><li><b>Josh Banares Lacara:</b> Presentation team. Worked on the presentation with Khadijah</li></ul></div>
+    <div class="card light"><h3>Who did what</h3><ul><li><b>Khadijah Adegbite:</b> Built the slides, took the screenshots from the running app, and reviewed the project for quality</li><li><b>Hrushikesh Gangala:</b> Directed the project and the AI tools, set the scope and design, tested it, and ran the GitHub repo and live demo</li><li><b>Josh Banares Lacara:</b> Ran the Codex security review and added 7 fixes and tests (JSON checks, cross-site write block, safer file serving, size limits, safe saves, profile locking); helped with the presentation</li></ul></div>
   </div>
   <div class="note">⏱ ~75s · <span>Josh, Hrushikesh, Khadijah</span></div>
 </section>
