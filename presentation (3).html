@@ -6,7 +6,7 @@
 <title>Unprompted – CSC 151 Final Project</title>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#111;--mute:#4f5964;--bg:#f2f2f2;--card:#e4e7ea;--dark:#222;--sky1:#9aaebd;--sky2:#dde7ec;--serif:"EB Garamond",Georgia,serif;--sans:Inter,system-ui,sans-serif}
+:root{--ink:#1b1f2b;--mute:#474d5e;--bg:#f4f5f2;--card:#ffffff;--dark:#1b1f2b;--sky1:#ffe15a;--sky2:#fff3b0;--serif:"EB Garamond",Georgia,serif;--sans:Inter,system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans)}
 .slide{position:absolute;inset:0;padding:7vh 5vw 6vh;display:none;flex-direction:column;justify-content:center;gap:2.2vh;overflow:auto}
@@ -23,7 +23,7 @@ p,li{font-size:clamp(13px,1.35vw,19px);line-height:1.45;color:var(--mute);font-w
 .card{background:var(--dark);border-radius:16px;padding:2vh 1.4vw}
 .card h3{color:#fff}.card p,.card li{color:#c4c9ce}
 .card.light{background:var(--card)}.card.light h3{color:var(--ink)}.card.light p,.card.light li{color:var(--mute)}
-.shot{border:2px dashed #7f8d99;border-radius:14px;min-height:28vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:2vh;color:var(--mute);font-size:clamp(13px,1.3vw,18px);background:rgba(255,255,255,.5)}
+.shot{border:2px dashed #9096a5;border-radius:14px;min-height:28vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:2vh;color:var(--mute);font-size:clamp(13px,1.3vw,18px);background:rgba(255,255,255,.5)}
 .shot img,.shot video{max-width:100%;max-height:100%;border-radius:10px}
 pre{background:#1b1f24;color:#e6e9ec;border-radius:12px;padding:1.6vh 1.2vw;font-size:clamp(11px,1.1vw,15px);line-height:1.45;overflow:auto;font-family:ui-monospace,Menlo,monospace}
 code{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
@@ -32,10 +32,12 @@ ul{padding-left:1.2em;display:grid;gap:.8vh}
 .top{position:absolute;top:2.5vh;left:5vw;right:5vw;display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .nav{position:fixed;bottom:2vh;right:2.5vw;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);z-index:5}
 .nav button{border:0;background:var(--dark);color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:16px}
-.nav button:focus-visible{outline:3px solid #4a7fb0;outline-offset:2px}
+.nav button:focus-visible{outline:3px solid #1b1f2b;outline-offset:2px}
 .todo{color:#8a4b00}
 @media(max-width:850px){.c2,.c3,.c4,.c5{grid-template-columns:1fr}.slide{justify-content:flex-start;padding-top:9vh}}
 .note{position:fixed;left:2vw;bottom:2vh;font-size:13px;background:#fff;border:1px solid #bbb;border-radius:8px;padding:4px 10px;color:var(--ink);display:none;z-index:5}body.notes .slide.on .note{display:block}.sm{font-size:clamp(12px,1.15vw,16px)}.ss{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top left;border-radius:10px;border:1px solid #889;cursor:zoom-in;display:block}.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:20;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.zoom img{max-width:96vw;max-height:96vh;border-radius:8px}.qr{background:#fff;border-radius:12px;padding:1vh;width:min(100%,26vh);margin:1.2vh auto}.qr svg{display:block;width:100%;height:auto}.card a{color:#fff;font-weight:600;text-decoration:underline}
+.card.light{border:1px solid #e3e5e0}
+.card.light code{color:var(--ink);background:#f1f2ee;padding:0 .3em;border-radius:4px}
 </style>
 </head>
 <body>
